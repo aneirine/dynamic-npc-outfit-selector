@@ -22,6 +22,7 @@ namespace NpcOutfitSelector
         private const string SearchClearFieldId = "Search_Clear";
         private const string MenuHotkeyFieldId = "Menu_Hotkey";
         private const string ConfigNoticeFieldId = "Config_Notice";
+        private const string ResetNpcFieldIdPrefix = "ResetNpc_";
 
         // Vanilla's key for an as-yet-unrevealed NPC slot — not a real character, skip it everywhere.
         private const string UnrevealedNpcKey = "???";
@@ -33,7 +34,8 @@ namespace NpcOutfitSelector
         private readonly Dictionary<string, string> selectedLocationByNpc = new();
 
         private readonly List<AppearancePreviewGrid> activeGrids = new();
-        private SearchClearButton searchClearButton;
+        private readonly Dictionary<string, MenuButton> resetButtons = new();
+        private MenuButton searchClearButton;
 
         // Every NPC this session has ever had an override for, kept because a save that *removes*
         // overrides still has to repaint the characters those overrides used to apply to. Reloading
@@ -585,6 +587,12 @@ namespace NpcOutfitSelector
             }
             this.activeGrids.Clear();
 
+            foreach (MenuButton button in this.resetButtons.Values)
+            {
+                button.Dispose();
+            }
+            this.resetButtons.Clear();
+
             this.searchClearButton?.Dispose();
             this.searchClearButton = null;
 
@@ -698,10 +706,11 @@ namespace NpcOutfitSelector
                 fieldId: SearchQueryFieldId
             );
 
-            this.searchClearButton = new SearchClearButton(
+            this.searchClearButton = new MenuButton(
                 this.Helper,
-                getQuery: () => this.searchQuery,
-                clear: () =>
+                label: () => "Clear search",
+                isEnabled: () => !string.IsNullOrWhiteSpace(this.searchQuery),
+                onClick: () =>
                 {
                     this.searchQuery = "";
                     this.ScheduleSearchApply();
@@ -762,6 +771,29 @@ namespace NpcOutfitSelector
                 npcCount++;
 
                 gmcm.AddSectionTitle(this.ModManifest, () => npcName);
+
+                // Edits the draft like a grid click: Save writes it, Cancel throws it away.
+                var resetButton = new MenuButton(
+                    this.Helper,
+                    label: () => $"Reset {npcName}",
+                    isEnabled: () => this.draft.HasAnyPick(npcName),
+                    onClick: () => this.draft.ResetNpc(npcName),
+                    note: () => this.configStore.Config.HasAnyPick(npcName) && !this.draft.HasAnyPick(npcName)
+                        ? "Cleared. Save to keep, Cancel to undo."
+                        : null,
+                    sound: "trashcan");
+                this.resetButtons[npcName] = resetButton;
+
+                gmcm.AddComplexOption(
+                    mod: this.ModManifest,
+                    name: () => "",
+                    draw: resetButton.Draw,
+                    tooltip: () => $"Removes every outfit picked for {npcName}, in every condition, so the game "
+                        + "(or the packs you have installed) decides again. Other characters aren't touched. "
+                        + "Nothing changes until you press Save.",
+                    height: () => resetButton.Height,
+                    fieldId: $"{ResetNpcFieldIdPrefix}{npcName}"
+                );
 
                 List<CharacterAppearanceData> displayAppearances = displayAppearancesByNpc[npcName];
                 appearanceCount += displayAppearances.Count;

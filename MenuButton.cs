@@ -8,20 +8,26 @@ using StardewValley.Menus;
 
 namespace NpcOutfitSelector
 {
-    // A clickable "Clear" next to the search box. GMCM has no button primitive, so this is drawn
-    // into an AddComplexOption slot and hit-tested against our own cursor reading — the same
-    // approach AppearancePreviewGrid already uses for its outfit cards.
-    internal sealed class SearchClearButton : IDisposable
+    // A clickable button on the mod's page ("Clear search", "Reset <NPC>"). GMCM has no button
+    // primitive, so this is drawn into an AddComplexOption slot and hit-tested against our own
+    // cursor reading — the same approach AppearancePreviewGrid already uses for its outfit cards.
+    internal sealed class MenuButton : IDisposable
     {
-        private const int ButtonWidth = 180;
+        private const int MinButtonWidth = 180;
         private const int ButtonHeight = 48;
+        private const int LabelPadding = 24;
+        private const int NoteGap = 16;
 
         private static readonly Rectangle ButtonFrameSource = new(432, 439, 9, 9);
 
         private readonly IModHelper helper;
-        private readonly Func<string> getQuery;
-        private readonly Action clear;
+        private readonly Func<string> label;
+        private readonly Func<bool> isEnabled;
+        private readonly Action onClick;
+        private readonly Func<string> note;
+        private readonly string sound;
 
+        // The game test driver reads these two by name; keep them.
         private Rectangle lastBounds;
 
         // GMCM only calls Draw() for rows scrolled into view; without this a scrolled-away button
@@ -30,11 +36,15 @@ namespace NpcOutfitSelector
 
         public int Height => ButtonHeight;
 
-        public SearchClearButton(IModHelper helper, Func<string> getQuery, Action clear)
+        // note: grey text drawn right of the button, or null for none.
+        public MenuButton(IModHelper helper, Func<string> label, Func<bool> isEnabled, Action onClick, Func<string> note = null, string sound = "drumkit6")
         {
             this.helper = helper;
-            this.getQuery = getQuery;
-            this.clear = clear;
+            this.label = label;
+            this.isEnabled = isEnabled;
+            this.onClick = onClick;
+            this.note = note;
+            this.sound = sound;
             this.helper.Events.Input.ButtonPressed += this.OnButtonPressed;
             this.helper.Events.Display.Rendering += this.OnRendering;
         }
@@ -50,8 +60,6 @@ namespace NpcOutfitSelector
             this.isVisibleThisFrame = false;
         }
 
-        private bool HasQuery => !string.IsNullOrWhiteSpace(this.getQuery());
-
         public void Draw(SpriteBatch spriteBatch, Vector2 pos)
         {
             this.isVisibleThisFrame = true;
@@ -61,11 +69,13 @@ namespace NpcOutfitSelector
             int panelWidth = Math.Min(1200, Game1.uiViewport.Width - 200);
             int x = (int)pos.X - (panelWidth / 2);
 
-            this.lastBounds = new Rectangle(x, (int)pos.Y, ButtonWidth, ButtonHeight);
+            string text = this.label();
+            Vector2 labelSize = Game1.smallFont.MeasureString(text);
+            int width = Math.Max(MinButtonWidth, (int)labelSize.X + (2 * LabelPadding));
+            this.lastBounds = new Rectangle(x, (int)pos.Y, width, ButtonHeight);
 
-            // Dimmed when there's nothing to clear, so it reads as unavailable rather than broken.
-            Color tint = this.HasQuery ? Color.White : Color.White * 0.5f;
-
+            // Dimmed when there's nothing to do, so it reads as unavailable rather than broken.
+            bool enabled = this.isEnabled();
             IClickableMenu.drawTextureBox(
                 spriteBatch,
                 Game1.mouseCursors,
@@ -74,24 +84,33 @@ namespace NpcOutfitSelector
                 this.lastBounds.Y,
                 this.lastBounds.Width,
                 this.lastBounds.Height,
-                tint,
+                enabled ? Color.White : Color.White * 0.5f,
                 4f,
                 drawShadow: false);
 
-            const string label = "Clear search";
-            Vector2 labelSize = Game1.smallFont.MeasureString(label);
             spriteBatch.DrawString(
                 Game1.smallFont,
-                label,
+                text,
                 new Vector2(
-                    this.lastBounds.X + ((ButtonWidth - labelSize.X) / 2f),
+                    this.lastBounds.X + ((width - labelSize.X) / 2f),
                     this.lastBounds.Y + ((ButtonHeight - labelSize.Y) / 2f)),
-                Game1.textColor * (this.HasQuery ? 1f : 0.5f));
+                Game1.textColor * (enabled ? 1f : 0.5f));
+
+            string noteText = this.note?.Invoke();
+            if (!string.IsNullOrEmpty(noteText))
+            {
+                Vector2 noteSize = Game1.smallFont.MeasureString(noteText);
+                spriteBatch.DrawString(
+                    Game1.smallFont,
+                    noteText,
+                    new Vector2(this.lastBounds.Right + NoteGap, this.lastBounds.Y + ((ButtonHeight - noteSize.Y) / 2f)),
+                    Game1.textColor * 0.75f);
+            }
         }
 
         private void OnButtonPressed(object sender, ButtonPressedEventArgs e)
         {
-            if (e.Button != SButton.MouseLeft || !this.isVisibleThisFrame || !this.HasQuery)
+            if (e.Button != SButton.MouseLeft || !this.isVisibleThisFrame || !this.isEnabled())
             {
                 return;
             }
@@ -103,8 +122,8 @@ namespace NpcOutfitSelector
                 return;
             }
 
-            Game1.playSound("drumkit6");
-            this.clear();
+            Game1.playSound(this.sound);
+            this.onClick();
         }
     }
 }
