@@ -3,6 +3,9 @@ Drop your own outfit PNGs here — no Content Patcher pack needed.
 Characters/  -> the sprite sheet (walking/idle character), same format as vanilla Characters/<Npc>.png
 Portraits/   -> the matching portrait (optional), same format as vanilla Portraits/<Npc>.png
 
+Only PNG files are read. An old XNB mod (files ending in .xnb) can be turned into PNGs with
+https://xnb.pillow.rocks first, then renamed and dropped in as below.
+
 File name format (subfolder structure inside doesn't matter — nest them however you like):
 
     <NpcName>_<Condition>.png

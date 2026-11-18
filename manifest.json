@@ -1,8 +1,8 @@
 {
   "Name": "Dynamic NPC Outfit Selector",
   "Author": "aneirine",
-  "Version": "1.1.2",
-  "Description": "Pick which outfit each NPC wears for Spring/Summer/Fall/Winter, Beach, and festivals, from any installed Content Patcher appearance pack or your own PNGs dropped straight into the mod folder.",
+  "Version": "1.1.3",
+  "Description": "Pick which outfit each NPC wears for Spring/Summer/Fall/Winter, Ginger Island, and festivals, from any installed Content Patcher appearance pack or your own PNGs dropped straight into the mod folder.",
   "UniqueID": "Aneirine.NpcOutfitSelector",
   "EntryDll": "NpcOutfitSelector.dll",
   "MinimumApiVersion": "4.0.0",

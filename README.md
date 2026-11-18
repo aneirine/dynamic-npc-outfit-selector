@@ -40,6 +40,9 @@ discretion — if something looks off, just switch that slot back to "no overrid
   that only shows up outdoors while it's snowing.
 - The Where list is built from the locations actually loaded in your save, so places added by
   other mods (Stardew Valley Expanded and friends) show up on their own.
+- **Reset** one character: the "Reset <name>" button under each character's name clears every
+  outfit you picked for that character (all conditions), and leaves everyone else alone. Like
+  any other change on the page it only happens when you press Save; Cancel undoes it.
 - Applies live: no restart, no reload, just hit Save and NPCs already in the world update
   immediately.
 - Works with any Content Patcher appearance pack automatically, and also with your own loose PNG
@@ -101,12 +104,24 @@ So for one character:
 | `Winter::Weather_Snowing` | 18 | Snowing in winter, beating both above |
 | `Winter::Weather_Snowing::Where_Outdoor` | 19 | Outdoors while it snows, beating everything above |
 | `Winter::Where_Town` | 20 | In town, beating every plain-weather key above |
-| `Winter Star` | 32 | During the festival, beating every winter key |
+| `Feast of the Winter Star` | 32 | During the festival, beating every winter key |
 
-The add-ons are 1, 2 and 4, so they sum to at most 7 — less than the gap between tiers. Every
-possible key therefore lands on its own number, and **no two keys can ever tie**. That matters:
-when two outfits genuinely tie, the game picks between them at random rather than taking the first
-one. The scoring exists so that never happens.
+The add-ons are 1, 2 and 4, so they sum to at most 7 — less than the gap between tiers. Keys on
+the same category therefore never land on the same number. That matters: when two outfits
+genuinely tie, the game picks between them at random each day rather than taking the first one.
+
+Two keys can still apply at exactly the same time with the same score: two custom categories
+(`Casual` and `Wedding`, or `Casual` and `Other`) narrowed the same way, or the same key typed
+twice in different upper/lower case. Since 1.1.3 the mod settles these itself, so you always see
+the same outfit: a named category wins over `Other` (where the menu files outfits whose condition
+it can't read), then the key spelled the way the menu writes it, then the one first in alphabetical
+order. The other key stays in `config.json`, and the SMAPI log names it so you can clear the one
+you don't want. (1.1.2 and older left it to the game's daily coin flip.)
+
+Upper and lower case don't matter in a key: `winter::weather_snowing` is the same slot as
+`Winter::Weather_Snowing`, the menu shows it as set, and picking an outfit for that slot updates
+your key in its own spelling. The one exception is a hand-typed event id (`Event: <id>`), which
+the game matches exactly.
 
 It also means **a category always beats a rule without one**, no matter how many conditions that
 rule piles on. `Weather_Sunny::Where_Beach` (6) loses to a plain `Winter` (16). That's deliberate:
@@ -142,7 +157,8 @@ A few notes:
 
 Your picks live in `Mods/Dynamic NPC Outfit Selector/config.json`. The mod creates it with the
 default settings the first time it runs, and after that writes to it only when you press **Save**
-or **Default** on its page. Launching the game, opening the menu or starting a new day never
+or **Default** on its page (a character's **Reset** button counts as an edit, written on Save).
+Launching the game, opening the menu or starting a new day never
 rewrites it, so anything you add by hand stays. (Comments in the file are dropped when the mod
 saves it.)
 
