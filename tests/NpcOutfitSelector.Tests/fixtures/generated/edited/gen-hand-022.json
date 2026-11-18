@@ -1,0 +1,22 @@
+{
+  "SelectedOutfits": {
+    "Abigail": {
+      "Where_Saloon::weather_any": "pack.Abigail.A",
+      "any::feast of the winter star::weather_snowing::Where_MyModPlace": "pack.Abigail.Missing",
+      "Winter": "pack.Abigail.B",
+      "Casual": "pack.Abigail.C"
+    },
+    "Haley": {
+      "Where_Beach::Any": "LocalAsset::Haley::Casual::Casual"
+    },
+    "Nobody": {
+      "Rainy::Weather_Lightning::Luau": "Default",
+      "Weather_Raining": "pack.Nobody.B",
+      "Any::Weather_GreenRain::Where_Town": "pack.Nobody.D",
+      "Where_MyModPlace::Weather_Lightning": "Default",
+      "Spring::Where_Saloon::Rainy": "pack.Nobody.C"
+    },
+    "Sam": {}
+  },
+  "MenuHotkey": "F9"
+}

@@ -1,0 +1,10 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Where_Indoor": "Default",
+      "Winter": "pack.Sam.B",
+      "Casual": "pack.Sam.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}

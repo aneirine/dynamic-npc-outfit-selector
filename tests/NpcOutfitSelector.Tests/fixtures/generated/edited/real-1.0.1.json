@@ -1,0 +1,29 @@
+{
+  "SelectedOutfits": {
+    "Abigail": {
+      "Spring": "Poltergeister.SeasonalCuteCharacters.AbigailJellies",
+      "Winter": "pack.Abigail.B",
+      "Casual": "pack.Abigail.C"
+    },
+    "Alex": {
+      "Summer": "Poltergeister.SeasonalCuteCharacters.AlexEggFest"
+    },
+    "Emily": {
+      "Spring": "Poltergeister.SeasonalCuteCharacters.EmilyEggFest",
+      "Winter": "Poltergeister.SeasonalCuteCharacters.EmilyWinterIndoor"
+    },
+    "Evelyn": {
+      "Spring": "Poltergeister.SeasonalCuteCharacters.EvelynSummer"
+    },
+    "Haley": {
+      "Island": "LocalAsset::Haley::Beach::Beach"
+    },
+    "Sam": {
+      "Fall": "Default"
+    },
+    "Maru": {
+      "Egg Festival": "Poltergeister.SeasonalCuteCharacters.MaruEggFest"
+    }
+  },
+  "MenuHotkey": "F9"
+}

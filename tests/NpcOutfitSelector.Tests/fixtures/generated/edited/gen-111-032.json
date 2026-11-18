@@ -1,0 +1,23 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Island::Weather_Windy::Where_IslandSouth": "pack.Nobody.D",
+      "Luau::Weather_Snowing::Where_Saloon": "pack.Nobody.D",
+      "Winter": "pack.Nobody.B",
+      "Casual": "pack.Nobody.C"
+    },
+    "Alex": {
+      "Weather_Sunny::Where_IslandSouth": "pack.Alex.A"
+    },
+    "Emily": {},
+    "Abigail": {
+      "Weather_Lightning::Where_Saloon": "pack.Abigail.A",
+      "Spirit's Eve": "pack.Abigail.A"
+    },
+    "Sam": {
+      "Spring::Weather_Raining": "pack.Sam.B",
+      "Wedding::Weather_GreenRain": "Default"
+    }
+  },
+  "MenuHotkey": "LeftShift + F9"
+}

@@ -1,0 +1,11 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Any::Winter::Weather_Lightning::Where_Saloon": "pack.Nobody.B",
+      "Fall::Where_Beach::Weather_Foggy": "Default",
+      "Winter": "pack.Nobody.B",
+      "Casual": "pack.Nobody.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}

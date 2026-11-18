@@ -14,7 +14,8 @@ namespace NpcOutfitSelector.Tests
     // that build handed the game is in expected-1.1.1.json. The current code has to hand the game
     // exactly the same, from the old file and from the file it saves (fixtures/generated/new),
     // and 1.1.1 reading that saved file has to as well (expected-1.1.1-on-new.json), so going
-    // back to 1.1.1 after a save changes nothing either.
+    // back to 1.1.1 after a save changes nothing either. The same again against the released
+    // 1.1.2 (tests/Oracle-1.1.2), which also reads files this version saved after menu edits.
     internal static class CompatTests
     {
         private static string Dir => Path.Combine(AppContext.BaseDirectory, "fixtures", "generated");
@@ -89,6 +90,93 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("saved file: same as 1.1.1", Report(newFailures), 0);
             Assert.Equal("saved file read by 1.1.1: same as before", Report(downgradeFailures), 0);
             Assert.Equal("known fixes are the only differences", KnownFixes.Keys.All(cases.Contains), true);
+            Assert.True("some generated configs do have real ties", settledConfigs.Count > 0);
+
+            AgainstReleased112(cases);
+        }
+
+        // The released 1.1.2 (tests/Oracle-1.1.2, built from tag 1.1.2) on the same configs, on the
+        // files this version saves (new/), and on files it saves after menu edits (edited/: one
+        // character reset, a Winter and a Casual pick, a Spring pick cleared). 1.1.2 must read
+        // every file this version writes, and give the same outfits, so going back to 1.1.2 is
+        // safe; real ties are the one allowed difference, and only in this version's favour.
+        private static void AgainstReleased112(string[] cases)
+        {
+            Assert.Section("Generated configs: the released 1.1.2 and this version, both ways");
+            Dictionary<string, List<string>> on112 = ReadExpected("expected-1.1.2.json");
+            Dictionary<string, List<string>> on112New = ReadExpected("expected-1.1.2-on-new.json");
+            Dictionary<string, List<string>> on112Edited = ReadExpected("expected-1.1.2-on-edited.json");
+
+            var sameAs112 = new List<string>();
+            var downgradeSaved = new List<string>();
+            var downgradeEdited = new List<string>();
+            var staleEdited = new List<string>();
+            var unreadBy112 = new List<string>();
+            int settledBefore = settledConfigs.Count;
+
+            foreach (string name in cases)
+            {
+                if (!on112.TryGetValue(name, out List<string> reference) || !on112New.TryGetValue(name, out List<string> onNew)
+                    || !on112Edited.TryGetValue(name, out List<string> onEdited))
+                {
+                    sameAs112.Add($"{name}: no 1.1.2 result; rerun tests/Oracle-1.1.2");
+                    continue;
+                }
+
+                Compare(name + " (old file, 1.1.2)", RunCurrent(Path.Combine(Dir, "old", name)).Described, reference, sameAs112, settleTies: true);
+                Compare(name + " (saved by this version, read by 1.1.2)", onNew, reference, downgradeSaved);
+
+                string editedPath = Path.Combine(Dir, "edited", name);
+                if (!File.Exists(editedPath) || !JToken.DeepEquals(ReadJson(editedPath), RunEdited(Path.Combine(Dir, "old", name))))
+                {
+                    staleEdited.Add(name);
+                    continue;
+                }
+                if (onEdited.Any(line => line.StartsWith("LOAD ERROR", StringComparison.Ordinal)))
+                {
+                    unreadBy112.Add(name);
+                }
+                Compare(name + " (edited and saved by this version, read by 1.1.2)", RunCurrent(editedPath).Described, onEdited, downgradeEdited, settleTies: true);
+            }
+
+            Assert.Note($"real ties settled against 1.1.2: {settledConfigs.Count - settledBefore} comparisons");
+            Assert.Equal("old file: same as 1.1.2", Report(sameAs112), 0);
+            Assert.Equal("saved file read by 1.1.2: same as before", Report(downgradeSaved), 0);
+            Assert.Equal("fixtures/generated/edited is what this version writes", string.Join(", ", staleEdited), "");
+            Assert.Equal("1.1.2 reads every edited file", string.Join(", ", unreadBy112), "");
+            Assert.Equal("edited file: 1.1.2 gives the same outfits", Report(downgradeEdited), 0);
+        }
+
+        // The edits each file in edited/ went through, done the way the menu does them: on a copy
+        // of the loaded config, handed to ConfigStore.Save. NPCs are taken in file order.
+        internal static JObject RunEdited(string configPath)
+        {
+            using var folder = new TempFolder();
+            var data = new FakeDataHelper(folder.Path);
+            File.Copy(configPath, data.FullPath(ConfigStore.FileName));
+            var store = new ConfigStore(data, folder.Path, new FakeMonitor());
+            store.Reload();
+            if (store.LoadError is not null)
+            {
+                return null;
+            }
+
+            ModConfig draft = store.Config.Clone();
+            List<string> npcs = draft.SelectedOutfits.Keys.ToList();
+            if (npcs.Count > 0)
+            {
+                draft.ResetNpc(npcs[0]);
+            }
+            if (npcs.Count > 1)
+            {
+                draft.SetSelectedOutfitId(npcs[1], "Winter", $"pack.{npcs[1]}.B");
+                draft.SetSelectedOutfitId(npcs[1], "Casual", $"pack.{npcs[1]}.C");
+            }
+            if (npcs.Count > 2)
+            {
+                draft.ClearOverride(npcs[2], "Spring");
+            }
+            return store.Save(draft) ? ReadJson(data.FullPath(ConfigStore.FileName)) : null;
         }
 
         // Load through ConfigStore as the game does, apply, and save the result once the way the

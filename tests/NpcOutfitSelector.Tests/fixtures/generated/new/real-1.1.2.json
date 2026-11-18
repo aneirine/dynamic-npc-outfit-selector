@@ -1,0 +1,28 @@
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Spring": "Poltergeister.SeasonalCuteCharacters.HaleySpring",
+      "Winter::Weather_Snowing::Where_Outdoor": "Poltergeister.SeasonalCuteCharacters.HaleySummer"
+    },
+    "Abigail": {
+      "Spring": "Poltergeister.SeasonalCuteCharacters.AbigailFall",
+      "Spring::Where_Indoor": "Poltergeister.SeasonalCuteCharacters.AbigailJellies"
+    },
+    "Emily": {
+      "Winter": "Default",
+      "Spring::Weather_Raining": "Poltergeister.SeasonalCuteCharacters.EmilyWinterOutdoor"
+    },
+    "Alex": {
+      "Beach": "Poltergeister.SeasonalCuteCharacters.AlexSummer",
+      "Island": "Poltergeister.SeasonalCuteCharacters.AlexLuau"
+    }
+  },
+  "MenuHotkey": "F10",
+  "SomeFutureSetting": {
+    "Enabled": true,
+    "Names": [
+      "a",
+      "b"
+    ]
+  }
+}

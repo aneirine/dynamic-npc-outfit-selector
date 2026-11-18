@@ -1,0 +1,21 @@
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Spring": "Default",
+      "Island": "pack.Haley.A",
+      "Winter": "pack.Haley.B",
+      "Casual": "pack.Haley.C"
+    },
+    "Abigail": {},
+    "Nobody": {
+      "Wedding": "pack.Nobody.Missing",
+      "Winter": "pack.Nobody.A"
+    },
+    "Emily": {
+      "Egg Festival": "pack.Emily.B",
+      "Stardew Valley Fair": "Default",
+      "Wedding": "Default"
+    }
+  },
+  "MenuHotkey": "F9"
+}

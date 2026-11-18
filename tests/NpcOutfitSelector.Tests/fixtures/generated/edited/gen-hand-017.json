@@ -1,0 +1,17 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Island::Weather_Raining::Weather_Sunny": "Default",
+      "ISLAND::WEATHER_RAINING::WEATHER_SUNNY": "pack.Sam.Missing",
+      "any::Wedding": "Default",
+      "ANY::WEDDING": "pack.Sam.A",
+      "Spirit's Eve::Weather_Sunny::Rainy": "pack.Sam.A",
+      "Winter": "pack.Sam.B",
+      "Casual": "pack.Sam.C"
+    }
+  },
+  "MenuHotkey": "F9",
+  "SomeFutureSetting": {
+    "Enabled": true
+  }
+}

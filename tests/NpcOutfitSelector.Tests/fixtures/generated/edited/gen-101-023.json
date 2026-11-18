@@ -1,0 +1,13 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Winter": "pack.Sam.B",
+      "Casual": "pack.Sam.C"
+    },
+    "Nobody": {
+      "Winter": "Default",
+      "Egg Festival": "pack.Nobody.D"
+    }
+  },
+  "MenuHotkey": "F9"
+}

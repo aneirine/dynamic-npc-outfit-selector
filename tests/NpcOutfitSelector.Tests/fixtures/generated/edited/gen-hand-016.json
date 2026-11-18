@@ -1,0 +1,20 @@
+{
+  "SelectedOutfits": {
+    "Alex": {
+      "Fall::where_indoor": "LocalAsset::Alex::Fall::NoSuchFile",
+      "luau::where_islandsouth::Weather_Snowing": "pack.Alex.A",
+      "Weather_GreenRain::Where_IslandSouth::Island::Weather_Any": "pack.Alex.C",
+      "Winter": "pack.Alex.B",
+      "Casual": "pack.Alex.C"
+    },
+    "Nobody": {
+      "Rainy::Where_MyModPlace::Flower Dance": "pack.Nobody.Missing",
+      "Winter::Weather_Foggy::Weather_Snowing": "pack.Nobody.A",
+      "WINTER::WEATHER_FOGGY::WEATHER_SNOWING": "Default",
+      "stardew valley fair::Weather_Sunny::where_saloon": "pack.Nobody.Missing",
+      "Festival of Ice::Weather_Windy::Weather_Lightning": "pack.Nobody.Missing",
+      "island::weather_sunny::weather_snowing::where_saloon": "pack.Nobody.C"
+    }
+  },
+  "MenuHotkey": "None"
+}

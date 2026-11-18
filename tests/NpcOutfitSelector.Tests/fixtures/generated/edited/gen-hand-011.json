@@ -1,0 +1,27 @@
+{
+  "SelectedOutfits": {
+    "Abigail": {
+      "Winter": "pack.Abigail.B",
+      "Casual": "pack.Abigail.C"
+    },
+    "Haley": {
+      "Fall::Weather_Any": "pack.Haley.B",
+      "Weather_Any::Fall": "LocalAsset::Haley::Beach::Beach",
+      "spring::where_islandsouth": "LocalAsset::Haley::Winter::Weather_Snowing::Where_Outdoor::Winter_Snowing_Outdoor",
+      "Weather_Sunny::Rainy": "pack.Haley.A",
+      "winter::Where_MyModPlace::Weather_Raining": "LocalAsset::Haley::Spring::NoSuchFile",
+      "WINTER::WHERE_MYMODPLACE::WEATHER_RAINING": "LocalAsset::Haley::Casual::Casual"
+    },
+    "Alex": {},
+    "Emily": {
+      "Weather_GreenRain::where_islandsouth::spring": "pack.Emily.D"
+    },
+    "Nobody": {
+      "Egg Festival": "pack.Nobody.A"
+    }
+  },
+  "SomeFutureSetting": {
+    "Enabled": true
+  },
+  "MenuHotkey": "F9"
+}

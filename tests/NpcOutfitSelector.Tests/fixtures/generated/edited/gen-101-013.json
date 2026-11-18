@@ -1,0 +1,17 @@
+{
+  "SelectedOutfits": {
+    "Abigail": {
+      "Summer": "LocalAsset::Abigail::Casual::Casual",
+      "Wedding": "Default",
+      "Festival of Ice": "pack.Abigail.C",
+      "Winter": "pack.Abigail.B",
+      "Casual": "pack.Abigail.C"
+    },
+    "Emily": {
+      "Winter": "pack.Emily.B",
+      "Festival of Ice": "pack.Emily.A",
+      "Flower Dance": "pack.Emily.A"
+    }
+  },
+  "MenuHotkey": "F9"
+}

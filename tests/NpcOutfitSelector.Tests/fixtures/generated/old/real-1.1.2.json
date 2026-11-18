@@ -1,0 +1,31 @@
+// Written by the released 1.1.2 in game: the driver's "valid" session (run 20261114_224801)
+// started from tests/GameDriver/fixtures/ingame-valid.json, ticked an outfit and saved, and
+// changed the hotkey to F10 on GMCM's keybinds page. Alex keeps both Beach and Island.
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Spring": "Poltergeister.SeasonalCuteCharacters.HaleySpring",
+      "Winter::Weather_Snowing::Where_Outdoor": "Poltergeister.SeasonalCuteCharacters.HaleySummer"
+    },
+    "Abigail": {
+      "Spring": "Poltergeister.SeasonalCuteCharacters.AbigailFall",
+      "Spring::Where_Indoor": "Poltergeister.SeasonalCuteCharacters.AbigailJellies"
+    },
+    "Emily": {
+      "Winter": "Default",
+      "Spring::Weather_Raining": "Poltergeister.SeasonalCuteCharacters.EmilyWinterOutdoor"
+    },
+    "Alex": {
+      "Beach": "Poltergeister.SeasonalCuteCharacters.AlexSummer",
+      "Island": "Poltergeister.SeasonalCuteCharacters.AlexLuau"
+    }
+  },
+  "MenuHotkey": "F10",
+  "SomeFutureSetting": {
+    "Enabled": true,
+    "Names": [
+      "a",
+      "b"
+    ]
+  }
+}

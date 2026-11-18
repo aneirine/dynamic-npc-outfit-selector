@@ -42,6 +42,11 @@ namespace NpcOutfitSelector.Tests
                 ConfigGenerator.Generate(args[1]);
                 return 0;
             }
+            if (args.Length == 2 && args[0] == "--generate-edited")
+            {
+                ConfigGenerator.GenerateEdited(args[1]);
+                return 0;
+            }
 
             CategoryKeyTests.Run();
             PriorityTests.Run();

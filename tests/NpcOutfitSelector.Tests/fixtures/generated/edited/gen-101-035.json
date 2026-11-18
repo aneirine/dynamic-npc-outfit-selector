@@ -1,0 +1,11 @@
+{
+  "SelectedOutfits": {
+    "Abigail": {
+      "Spring": "Default",
+      "Spirit's Eve": "pack.Abigail.A",
+      "Winter": "pack.Abigail.B",
+      "Casual": "pack.Abigail.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}

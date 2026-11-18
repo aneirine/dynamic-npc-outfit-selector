@@ -1,0 +1,12 @@
+{
+  "SelectedOutfits": {
+    "Abigail": {
+      "Spring": "pack.Abigail.C",
+      "Island::Weather_Windy::Where_Town": "pack.Abigail.A",
+      "Fall::Weather_Snowing": "pack.Abigail.B",
+      "Winter": "pack.Abigail.B",
+      "Casual": "pack.Abigail.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}

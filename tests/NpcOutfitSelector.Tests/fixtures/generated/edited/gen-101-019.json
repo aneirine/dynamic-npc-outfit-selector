@@ -1,0 +1,14 @@
+{
+  "SelectedOutfits": {
+    "Alex": {
+      "Festival of Ice": "pack.Alex.B",
+      "Winter": "pack.Alex.B",
+      "Casual": "pack.Alex.C"
+    },
+    "Sam": {
+      "Island": "pack.Sam.Missing",
+      "Winter": "pack.Sam.A"
+    }
+  },
+  "MenuHotkey": "F9"
+}

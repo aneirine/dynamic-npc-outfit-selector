@@ -57,7 +57,7 @@ namespace NpcOutfitSelector.Tests
             }
 
             // The real fixtures too, as they are.
-            foreach (string fixture in new[] { "config-1.0.1.json", "config-1.1.0.json", "config-1.1.1.json", "config-hand-edited.json" })
+            foreach (string fixture in new[] { "config-1.0.1.json", "config-1.1.0.json", "config-1.1.1.json", "config-hand-edited.json", "config-1.1.2.json", "config-1.1.2-hand-edited.json" })
             {
                 File.Copy(ConfigFileTests.FixturePath(fixture), Path.Combine(oldDir, "real-" + fixture.Substring("config-".Length)));
             }
@@ -82,6 +82,30 @@ namespace NpcOutfitSelector.Tests
                 File.WriteAllText(Path.Combine(newDir, Path.GetFileName(oldPath)), saved.ToString(Formatting.Indented));
             }
             Console.WriteLine($"Wrote {Directory.GetFiles(oldDir).Length} configs to {oldDir} and their saved form to {newDir}.");
+            GenerateEdited(dir);
+        }
+
+        // edited/: each config in old/ after a few menu edits and a Save by the current code, so
+        // tests/Oracle-1.1.2 can show what going back to 1.1.2 does with a file 1.1.3 wrote.
+        public static void GenerateEdited(string dir)
+        {
+            string editedDir = Path.Combine(dir, "edited");
+            if (Directory.Exists(editedDir))
+            {
+                Directory.Delete(editedDir, recursive: true);
+            }
+            Directory.CreateDirectory(editedDir);
+
+            foreach (string oldPath in Directory.GetFiles(Path.Combine(dir, "old"), "*.json"))
+            {
+                JObject saved = CompatTests.RunEdited(oldPath);
+                if (saved is null)
+                {
+                    throw new InvalidOperationException($"{oldPath} did not load or save");
+                }
+                File.WriteAllText(Path.Combine(editedDir, Path.GetFileName(oldPath)), saved.ToString(Formatting.Indented));
+            }
+            Console.WriteLine($"Wrote {Directory.GetFiles(editedDir).Length} edited configs to {editedDir}.");
         }
 
         private static JObject Config(Random random, Func<Random, string> makeKey, string shape)

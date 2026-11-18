@@ -1,0 +1,10 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Summer::Weather_GreenRain::Where_Indoor::Weather_Sunny": "pack.Nobody.A",
+      "Winter": "pack.Nobody.B",
+      "Casual": "pack.Nobody.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}

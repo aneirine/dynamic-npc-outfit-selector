@@ -1,0 +1,17 @@
+{
+  "SelectedOutfits": {
+    "Emily": {
+      "Winter": "pack.Emily.B",
+      "Casual": "pack.Emily.C"
+    },
+    "Alex": {
+      "Casual::Weather_GreenRain": "LocalAsset::Alex::Fall::NoSuchFile",
+      "Spirit's Eve::Weather_Snowing": "Default",
+      "Casual": "pack.Alex.A"
+    },
+    "Nobody": {
+      "Where_Outdoor": "pack.Nobody.B"
+    }
+  },
+  "MenuHotkey": "F9"
+}

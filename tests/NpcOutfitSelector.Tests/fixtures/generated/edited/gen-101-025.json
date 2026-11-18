@@ -1,0 +1,26 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Casual": "pack.Sam.C",
+      "Winter": "pack.Sam.B"
+    },
+    "Abigail": {
+      "Wedding": "pack.Abigail.A",
+      "Fall": "Default",
+      "Summer": "pack.Abigail.B"
+    },
+    "Alex": {
+      "Casual": "pack.Alex.A"
+    },
+    "Nobody": {
+      "Spring": "pack.Nobody.B"
+    },
+    "Haley": {
+      "Luau": "Default",
+      "Island": "pack.Haley.D",
+      "Fall": "pack.Haley.Missing",
+      "Summer": "pack.Haley.B"
+    }
+  },
+  "MenuHotkey": "F9"
+}

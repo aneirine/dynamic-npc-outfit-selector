@@ -1,0 +1,12 @@
+{
+  "SelectedOutfits": {
+    "Abigail": {
+      "Summer::Weather_Raining::Where_Saloon": "LocalAsset::Abigail::Casual::Casual",
+      "Where_Indoor": "Default",
+      "Festival of Ice": "pack.Abigail.D",
+      "Winter": "pack.Abigail.B",
+      "Casual": "pack.Abigail.C"
+    }
+  },
+  "MenuHotkey": "None"
+}

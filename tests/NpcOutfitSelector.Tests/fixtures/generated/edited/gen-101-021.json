@@ -1,0 +1,26 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Casual": "pack.Nobody.C",
+      "Egg Festival": "pack.Nobody.D",
+      "Winter": "pack.Nobody.B"
+    },
+    "Sam": {
+      "Summer": "pack.Sam.C",
+      "Egg Festival": "Default",
+      "Island": "Default",
+      "Fall": "pack.Sam.B"
+    },
+    "Abigail": {
+      "Fall": "Default",
+      "Island": "pack.Abigail.C"
+    },
+    "Haley": {
+      "Island": "pack.Haley.D",
+      "Feast of the Winter Star": "pack.Haley.D",
+      "Summer": "pack.Haley.A",
+      "Spring": "pack.Haley.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}

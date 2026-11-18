@@ -1,0 +1,14 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Luau": "pack.Nobody.D",
+      "Island": "pack.Nobody.A",
+      "Winter": "pack.Nobody.B",
+      "Casual": "pack.Nobody.C"
+    },
+    "Emily": {
+      "Island": "pack.Emily.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}
