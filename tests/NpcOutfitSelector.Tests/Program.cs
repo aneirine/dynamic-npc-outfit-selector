@@ -44,6 +44,7 @@ namespace NpcOutfitSelector.Tests
             }
 
             CategoryKeyTests.Run();
+            PriorityTests.Run();
             ConfigFileTests.Run();
             LocalAssetIdTests.Run();
             ForcedEntryTests.Run();
