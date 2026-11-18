@@ -125,13 +125,12 @@ namespace NpcOutfitSelector
             string[] categories = AppearanceCategory.CollectGlobalCategories(
                 characters.Values.SelectMany(d => d.Appearance ?? Enumerable.Empty<CharacterAppearanceData>())
                     .Concat(this.localAssetsByNpc.Values.SelectMany(list => list)));
-            Dictionary<string, string> byCategory = config.GetEffectivePicks(npcName);
-
             this.Monitor.Log($"{npcName} — resolved outfit per category:", LogLevel.Info);
             foreach (string category in categories)
             {
                 string natural = GetNaturalOutfitId(displayAppearances, category);
-                bool hasOverride = byCategory.TryGetValue(category, out string overrideId) && overrideId is not null;
+                string overrideId = config.GetOverride(npcName, category);
+                bool hasOverride = overrideId is not null;
                 string resolved = config.GetSelectedOutfitId(npcName, category, natural);
 
                 this.Monitor.Log(
@@ -267,7 +266,10 @@ namespace NpcOutfitSelector
                 IDictionary<string, CharacterData> data = asset.AsDictionary<string, CharacterData>().Data;
                 this.localAssetsByNpc ??= LocalAssetScanner.BuildOptions(this.Helper.DirectoryPath, data.Keys.ToList(), this.Monitor);
 
-                ForcedEntries.Apply(data, this.configStore.Config, this.localAssetsByNpc);
+                foreach (string note in ForcedEntries.Apply(data, this.configStore.Config, this.localAssetsByNpc))
+                {
+                    this.Monitor.LogOnce(note, LogLevel.Info);
+                }
             }, AssetEditPriority.Late);
         }
 
@@ -394,8 +396,9 @@ namespace NpcOutfitSelector
                 if (score > bestScore)
                 {
                     bestScore = score;
-                    bestWeather = keyWeather ?? any;
-                    bestWhere = keyWhere ?? any;
+                    // The dropdowns only show their own spelling of a value.
+                    bestWeather = keyWeather is null ? any : AppearanceCategory.CanonicalWeatherSpelling(keyWeather);
+                    bestWhere = keyWhere is null ? any : AppearanceCategory.CanonicalWhereSpelling(keyWhere);
                 }
             }
 

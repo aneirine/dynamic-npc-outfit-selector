@@ -5,7 +5,7 @@ using System.Linq;
 namespace NpcOutfitSelector
 {
     // Fixed values of the category system: key syntax, the vocabularies segments draw from, and
-    // the numbers that rank them. Rationale is in planning/1.1.0-category-keys.md.
+    // the numbers that rank them.
     //
     // Keys and appearance Ids are written into players' config.json, so respelling anything here
     // invalidates saved overrides.
@@ -33,6 +33,9 @@ namespace NpcOutfitSelector
         // Ginger Island resort attire. 1.0.1 spelled it "Beach", which must stay readable forever.
         public const string IslandCategory = "Island";
         public const string LegacyIslandCategory = "Beach";
+
+        // Where the menu files a pack entry whose condition it can't read.
+        public const string OtherCategory = "Other";
 
         // For an IS_EVENT id with no display name of its own.
         public const string CustomEventLabelPrefix = "Event: ";
@@ -91,8 +94,9 @@ namespace NpcOutfitSelector
         // packs use.
         public const int ForcedPrecedenceBase = -5_000_000;
 
-        // Powers of two, so no two keys can reach the same score — the game breaks an exact tie by
-        // weighted random, not by order.
+        // Powers of two, so keys on one base never reach the same score — the game breaks an exact
+        // tie by weighted random, not by order. Picks that still tie (two custom categories, case
+        // variants) are settled by AppearanceCategory.CompareForTie before they reach the game.
         public const int CoarseWhereScore = 1;
         public const int WeatherScore = 2;
         public const int ExactPlaceScore = 4;

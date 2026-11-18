@@ -32,7 +32,7 @@ namespace NpcOutfitSelector.Tests
 
         public static void Run()
         {
-            Assert.Section("Generated configs: the current code hands the game what the released 1.1.1 did");
+            Assert.Section("Generated configs: the current code hands the game what the released 1.1.1 did, real ties settled");
             Dictionary<string, List<string>> expected = ReadExpected("expected-1.1.1.json");
             Dictionary<string, List<string>> expectedOnNew = ReadExpected("expected-1.1.1-on-new.json");
             string[] cases = Directory.GetFiles(Path.Combine(Dir, "old"), "*.json").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToArray();
@@ -55,7 +55,7 @@ namespace NpcOutfitSelector.Tests
                 entries += want.Count;
 
                 (List<string> fromOld, JObject saved) = RunCurrent(Path.Combine(Dir, "old", name));
-                Compare(name + " (old file)", fromOld, want, oldFailures);
+                Compare(name + " (old file)", fromOld, want, oldFailures, settleTies: true);
 
                 string newPath = Path.Combine(Dir, "new", name);
                 if (!File.Exists(newPath) || !JToken.DeepEquals(ReadJson(newPath), saved))
@@ -64,7 +64,7 @@ namespace NpcOutfitSelector.Tests
                 }
                 else
                 {
-                    Compare(name + " (saved by this version)", RunCurrent(newPath).Described, want, newFailures);
+                    Compare(name + " (saved by this version)", RunCurrent(newPath).Described, want, newFailures, settleTies: true);
                 }
 
                 if (!expectedOnNew.TryGetValue(name, out List<string> onNew))
@@ -78,6 +78,11 @@ namespace NpcOutfitSelector.Tests
             }
 
             Assert.Note($"{cases.Length} configs, {entries} Data/Characters entries compared line by line");
+            Assert.Note($"real ties settled (1.1.3, P3-9): {settledEntries} entries left out in {settledConfigs.Count} comparisons");
+            foreach (string label in settledConfigs.Take(40))
+            {
+                Assert.Note("    " + label);
+            }
             Assert.Equal("every case has a 1.1.1 result", cases.Length > 0 && cases.All(expected.ContainsKey), true);
             Assert.Equal("old file: same as 1.1.1", Report(oldFailures), 0);
             Assert.Equal("fixtures/generated/new is what this version saves", string.Join(", ", staleNew), "");
@@ -125,11 +130,28 @@ namespace NpcOutfitSelector.Tests
             return result;
         }
 
-        private static void Compare(string label, List<string> actual, List<string> want, List<string> failures)
+        // With settleTies, the one deliberate change of 1.1.3 (P3-9) is allowed: where 1.1.1 handed
+        // the game forced entries it could only pick between at random (same NPC, Precedence and
+        // conditions), exactly one of them must be left. Every other line must still match 1.1.1
+        // exactly and in order, so a config without such a tie gets the very same entries.
+        private static void Compare(string label, List<string> actual, List<string> want, List<string> failures, bool settleTies = false)
         {
             if (actual.SequenceEqual(want))
             {
                 return;
+            }
+            if (settleTies)
+            {
+                List<HashSet<string>> ties = TieGroups(want);
+                var tied = new HashSet<string>(ties.SelectMany(group => group));
+                if (ties.Count > 0
+                    && actual.Where(line => !tied.Contains(line)).SequenceEqual(want.Where(line => !tied.Contains(line)))
+                    && ties.All(group => actual.Count(group.Contains) == 1))
+                {
+                    settledConfigs.Add(label);
+                    settledEntries += ties.Sum(group => group.Count - 1);
+                    return;
+                }
             }
             failures.Add(label);
             foreach (string line in want.Except(actual).Take(5))
@@ -145,6 +167,32 @@ namespace NpcOutfitSelector.Tests
                 failures.Add("    same entries, different order");
             }
         }
+
+        private static readonly List<string> settledConfigs = new();
+        private static int settledEntries;
+
+        // Forced entries of one NPC that the game can only pick between at random. Read from the
+        // description lines alone, so this doesn't lean on the code under test. SEASON, WEATHER
+        // and LOCATION_NAME compare ignoring case in game; IS_EVENT matches exactly.
+        internal static List<HashSet<string>> TieGroups(List<string> lines) =>
+            lines
+                .Where(line => line.Contains(": " + ForcedEntries.IdPrefix, StringComparison.Ordinal))
+                .GroupBy(line =>
+                {
+                    string npc = line.Substring(0, line.IndexOf(": ", StringComparison.Ordinal));
+                    string[] fields = line.Split(" | ");
+                    string condition = string.Join(", ", fields.Single(f => f.StartsWith("condition ", StringComparison.Ordinal))
+                        .Substring("condition ".Length)
+                        .Split(", ")
+                        .Select(query => query.StartsWith("IS_EVENT ", StringComparison.Ordinal) ? query : query.ToUpperInvariant()));
+                    return npc + "|" + condition + "|" + string.Join("|", fields.Where(f =>
+                        f.StartsWith("season ", StringComparison.Ordinal) || f.StartsWith("precedence ", StringComparison.Ordinal)
+                        || f.StartsWith("weight ", StringComparison.Ordinal) || f.StartsWith("in/out ", StringComparison.Ordinal)
+                        || f.StartsWith("island ", StringComparison.Ordinal)));
+                })
+                .Where(group => group.Count() > 1)
+                .Select(group => new HashSet<string>(group))
+                .ToList();
 
         private static int Report(List<string> failures)
         {

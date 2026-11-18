@@ -95,6 +95,84 @@ namespace NpcOutfitSelector
                 : key;
         }
 
+        // Two keys (each as EffectiveKey reads it) fill the same outfit slot when they read the
+        // same ignoring case and score the same: the game compares every value in these
+        // conditions ignoring case, except a hand-typed event id, which IS_EVENT matches exactly.
+        public static bool IsSameSlot(string effectiveA, string effectiveB)
+        {
+            if (effectiveA == effectiveB)
+            {
+                return true;
+            }
+            if (!string.Equals(effectiveA, effectiveB, StringComparison.OrdinalIgnoreCase)
+                || ScoreForCategory(effectiveA) != ScoreForCategory(effectiveB))
+            {
+                return false;
+            }
+
+            string baseA = Decompose(effectiveA).Base;
+            return !baseA.StartsWith(AppearanceConstants.CustomEventLabelPrefix, StringComparison.Ordinal)
+                || baseA == Decompose(effectiveB).Base;
+        }
+
+        // The spelling the menu writes for a key; a part this mod doesn't know keeps its own.
+        public static string CanonicalSpelling(string effectiveKey)
+        {
+            (string baseCategory, string weather, string where) = Decompose(effectiveKey);
+            return Compose(
+                CanonicalBaseSpelling(baseCategory),
+                weather is null ? AppearanceConstants.AnyOption : CanonicalWeatherSpelling(weather),
+                where is null ? AppearanceConstants.AnyOption : CanonicalWhereSpelling(where));
+        }
+
+        private static string CanonicalBaseSpelling(string baseCategory)
+        {
+            if (IsIslandCategory(baseCategory))
+            {
+                return AppearanceConstants.IslandCategory;
+            }
+            if (AppearanceConstants.FestivalEventIdsByName.TryGetValue(baseCategory, out string eventId))
+            {
+                return AppearanceConstants.FestivalNamesByEventId[eventId];
+            }
+            return AppearanceConstants.Seasons
+                .Append(AppearanceConstants.OtherCategory)
+                .FirstOrDefault(known => known.Equals(baseCategory, StringComparison.OrdinalIgnoreCase))
+                ?? baseCategory;
+        }
+
+        public static string CanonicalWeatherSpelling(string weather) =>
+            AppearanceConstants.WeatherConstantsByKey.Keys
+                .FirstOrDefault(known => known.Equals(weather, StringComparison.OrdinalIgnoreCase))
+            ?? weather;
+
+        public static string CanonicalWhereSpelling(string where) =>
+            new[] { AppearanceConstants.IndoorValue, AppearanceConstants.OutdoorValue }
+                .Concat(AppearanceConstants.KnownPlaces)
+                .FirstOrDefault(known => known.Equals(where, StringComparison.OrdinalIgnoreCase))
+            ?? where;
+
+        // Orders picks that apply at exactly the same time, first one wins. The game would pick
+        // between them at random each day (1.1.2 and older did), so this order is what players
+        // see now; changing it changes outfits. Other (where the menu files entries it can't
+        // read) never wins over a named category, then the menu's own spelling, then alphabetical.
+        public static int CompareForTie(string effectiveA, string effectiveB)
+        {
+            int result = IsOther(effectiveA).CompareTo(IsOther(effectiveB));
+            if (result == 0)
+            {
+                result = (CanonicalSpelling(effectiveB) == effectiveB).CompareTo(CanonicalSpelling(effectiveA) == effectiveA);
+            }
+            if (result == 0)
+            {
+                result = string.Compare(effectiveA, effectiveB, StringComparison.OrdinalIgnoreCase);
+            }
+            return result != 0 ? result : string.CompareOrdinal(effectiveA, effectiveB);
+        }
+
+        private static bool IsOther(string key) =>
+            AppearanceConstants.OtherCategory.Equals(Decompose(key).Base, StringComparison.OrdinalIgnoreCase);
+
         private static bool IsAny(string value) =>
             string.IsNullOrWhiteSpace(value)
             || value.Equals(AppearanceConstants.AnyOption, StringComparison.OrdinalIgnoreCase);
@@ -418,7 +496,7 @@ namespace NpcOutfitSelector
                 }
             }
 
-            return "Other";
+            return AppearanceConstants.OtherCategory;
         }
 
         private static string ClassifyLocation(CharacterAppearanceData app)

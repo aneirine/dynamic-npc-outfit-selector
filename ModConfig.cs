@@ -17,7 +17,8 @@ namespace NpcOutfitSelector
 
         // Each key read the way 1.1.1 read it (AppearanceCategory.EffectiveKey). When several
         // keys read the same, the one 1.1.1 kept applies: the key already in that form, else the
-        // first in the file. The others stay in the file but do nothing. Values may be null.
+        // first in the file. The others stay in the file but do nothing. Values may be null. Keys
+        // that differ only in case are still separate here; ForcedEntries settles which applies.
         public Dictionary<string, string> GetEffectivePicks(string npcName)
         {
             var picks = new Dictionary<string, string>();
@@ -33,20 +34,25 @@ namespace NpcOutfitSelector
             return picks;
         }
 
+        // The outfit picked for the slot this category names, or null. Keys that differ only in
+        // case fill one slot; the one shown is the one the game uses (see ForcedEntries).
+        public string GetOverride(string npcName, string category)
+        {
+            string key = this.SlotKey(npcName, category);
+            return key is null ? null : this.SelectedOutfits[npcName][key];
+        }
+
         public string GetSelectedOutfitId(string npcName, string category, string naturalOutfitId) =>
-            this.GetEffectivePicks(npcName).TryGetValue(category, out string outfitId) && outfitId is not null
-                ? outfitId
-                : naturalOutfitId;
+            this.GetOverride(npcName, category) ?? naturalOutfitId;
 
-        public bool HasOverride(string npcName, string category) =>
-            this.GetEffectivePicks(npcName).TryGetValue(category, out string outfitId) && outfitId is not null;
+        public bool HasOverride(string npcName, string category) => this.GetOverride(npcName, category) is not null;
 
-        // Every key that reads as this category goes, so a hand-written twin can't take over.
+        // Every key that fills this slot goes, so a hand-written twin or case variant can't take over.
         public void ClearOverride(string npcName, string category)
         {
             if (this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) && byCategory is not null)
             {
-                foreach (string key in byCategory.Keys.Where(k => AppearanceCategory.EffectiveKey(k) == category).ToList())
+                foreach (string key in byCategory.Keys.Where(k => AppearanceCategory.IsSameSlot(AppearanceCategory.EffectiveKey(k), category)).ToList())
                 {
                     byCategory.Remove(key);
                 }
@@ -63,8 +69,34 @@ namespace NpcOutfitSelector
                 this.SelectedOutfits[npcName] = byCategory;
             }
 
-            string existing = EffectiveSources(byCategory).FirstOrDefault(pair => pair.Effective == category).Key;
-            byCategory[existing ?? category] = outfitId;
+            byCategory[this.SlotKey(npcName, category, includeEmpty: true) ?? category] = outfitId;
+        }
+
+        // Drops every pick for one character, staged in memory like any other edit. Only that
+        // exact name goes: another spelling is a different entry in Data/Characters.
+        public void ResetNpc(string npcName) => this.SelectedOutfits.Remove(npcName);
+
+        public bool HasAnyPick(string npcName) =>
+            this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory)
+            && byCategory is not null
+            && byCategory.Values.Any(outfitId => outfitId is not null);
+
+        // The key, as written, that the menu reads and writes for this slot: among the keys that
+        // apply (see EffectiveSources) and fill it, the first with a pick in CompareForTie order.
+        // includeEmpty also accepts one whose value is null, so a pick reuses its spelling.
+        private string SlotKey(string npcName, string category, bool includeEmpty = false)
+        {
+            if (!this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) || byCategory is null)
+            {
+                return null;
+            }
+
+            List<(string Key, string Effective)> slot = EffectiveSources(byCategory)
+                .Where(pair => AppearanceCategory.IsSameSlot(pair.Effective, category))
+                .OrderBy(pair => pair.Effective, Comparer<string>.Create(AppearanceCategory.CompareForTie))
+                .ToList();
+            return slot.Where(pair => byCategory[pair.Key] is not null).Select(pair => pair.Key).FirstOrDefault()
+                ?? (includeEmpty ? slot.Select(pair => pair.Key).FirstOrDefault() : null);
         }
 
         public ModConfig Clone() => new()

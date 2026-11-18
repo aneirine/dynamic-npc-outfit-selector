@@ -113,14 +113,14 @@ namespace NpcOutfitSelector.Tests
                 Score("Spring") > Score("Weather_Sunny::Where_Beach"));
         }
 
-        // Pins today's behaviour where keys DO tie or differ only by case (B4, B5), so the tie fix
-        // planned for 1.1.3 shows up here as a deliberate change rather than slipping in.
+        // Keys that tie or differ only by case (B4, B5). 1.1.3 settles real ties in ForcedEntries;
+        // the scores themselves are unchanged, since they decide everything else.
         private static void CurrentTies()
         {
-            Assert.Section("Known ties, pinned until 1.1.3 fixes them");
+            Assert.Section("Keys that score alike (ForcedEntries settles real ties, see PriorityTests)");
             Assert.Equal("two custom categories score alike", $"{Score("Casual")}/{Score("Other")}", "8/8");
             Assert.Equal("and neither has a condition", $"{Forced("Casual").Condition ?? "(none)"}/{Forced("Other").Condition ?? "(none)"}", "(none)/(none)");
-            Assert.Equal("so their entries tie", Forced("Casual").Precedence == Forced("Other").Precedence, true);
+            Assert.Equal("so their entries share a Precedence", Forced("Casual").Precedence == Forced("Other").Precedence, true);
             Assert.Equal("Island and a season share a tier", $"{Score("Island")}/{Score("Spring")}", "16/16");
             Assert.Equal("an unrecognised pack entry files under Other",
                 Classify(condition: "PLAYER_HEARTS Current Haley 8"), "Other");
@@ -132,7 +132,7 @@ namespace NpcOutfitSelector.Tests
                 Forced("winter::weather_snowing").Condition, "SEASON winter, WEATHER Here Snow");
             var config = new ModConfig();
             config.SetSelectedOutfitId("Haley", "winter::weather_snowing", "x");
-            Assert.Equal("the menu doesn't see it as set", config.HasOverride("Haley", "Winter::Weather_Snowing"), false);
+            Assert.Equal("the menu sees it as set (1.1.3)", config.HasOverride("Haley", "Winter::Weather_Snowing"), true);
 
             Assert.Section("Keys with no base");
             Assert.Equal("weather only", Score("Weather_Sunny"), 2);
