@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using StardewModdingAPI;
 using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector
 {
+    internal sealed record LocalAssetScan(Dictionary<string, List<CharacterAppearanceData>> Options, List<string> Warnings);
+
     internal sealed class LocalAssetFile
     {
         public string NpcName;
@@ -19,11 +20,11 @@ namespace NpcOutfitSelector
     // sheets but no Content Patcher pack of their own.
     internal static class LocalAssetScanner
     {
-        public static List<LocalAssetFile> ScanFolder(
+        private static List<LocalAssetFile> ScanFolder(
             string modFolderPath,
             string subfolder,
             IReadOnlyList<string> knownNpcNames,
-            IMonitor monitor)
+            List<string> warnings)
         {
             string root = Path.Combine(modFolderPath, "assets", subfolder);
             var results = new List<LocalAssetFile>();
@@ -42,10 +43,9 @@ namespace NpcOutfitSelector
 
                 if (!seenBasenames.Add(basename))
                 {
-                    monitor.Log(
+                    warnings.Add(
                         $"Skipping duplicate local asset filename '{basename}.png' — a file with that "
-                        + $"exact name was already found elsewhere under assets/{subfolder}/.",
-                        LogLevel.Warn);
+                        + $"exact name was already found elsewhere under assets/{subfolder}/.");
                     continue;
                 }
 
@@ -64,10 +64,9 @@ namespace NpcOutfitSelector
 
                 if (matchedNpc is null)
                 {
-                    monitor.Log(
+                    warnings.Add(
                         $"Skipping '{basename}.png' under assets/{subfolder}/ — its name doesn't start "
-                        + "with a known NPC name followed by '_' (expected e.g. 'Haley_Spring.png').",
-                        LogLevel.Warn);
+                        + "with a known NPC name followed by '_' (expected e.g. 'Haley_Spring.png').");
                     continue;
                 }
 
@@ -85,11 +84,11 @@ namespace NpcOutfitSelector
         // Turns the scanned files into pickable appearance entries, pairing each sprite with the
         // portrait named for the same condition. Portraits are optional, so a missing one is null
         // rather than a skipped entry.
-        public static Dictionary<string, List<CharacterAppearanceData>> BuildOptions(
-            string modFolderPath, IReadOnlyList<string> knownNpcNames, IMonitor monitor)
+        public static LocalAssetScan Scan(string modFolderPath, IReadOnlyList<string> knownNpcNames)
         {
-            List<LocalAssetFile> spriteFiles = ScanFolder(modFolderPath, "Characters", knownNpcNames, monitor);
-            List<LocalAssetFile> portraitFiles = ScanFolder(modFolderPath, "Portraits", knownNpcNames, monitor);
+            var warnings = new List<string>();
+            List<LocalAssetFile> spriteFiles = ScanFolder(modFolderPath, "Characters", knownNpcNames, warnings);
+            List<LocalAssetFile> portraitFiles = ScanFolder(modFolderPath, "Portraits", knownNpcNames, warnings);
 
             var portraitAssetByKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (LocalAssetFile portraitFile in portraitFiles)
@@ -119,7 +118,7 @@ namespace NpcOutfitSelector
                 list.Add(entry);
             }
 
-            return result;
+            return new LocalAssetScan(result, warnings);
         }
 
         // A saved pick of one of these files, by exact Id or else by NPC and file name. The Id

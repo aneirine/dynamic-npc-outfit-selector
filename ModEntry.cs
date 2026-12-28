@@ -46,7 +46,8 @@ namespace NpcOutfitSelector
         private ConfigStore configStore;
         private ModConfig draft = new();
         private bool configRead;
-        private Dictionary<string, List<CharacterAppearanceData>> localAssetsByNpc;
+        private LocalAssetCatalog localAssets;
+        private bool otherModsHaveLoaded;
 
         // Applied on Enter, not per keystroke: a rebuild replaces GMCM's Textbox, which only takes
         // keyboard focus back on a mouse click. Survives closing the menu — Clear search is the
@@ -68,6 +69,8 @@ namespace NpcOutfitSelector
         public override void Entry(IModHelper helper)
         {
             this.configStore = new ConfigStore(helper.Data, helper.DirectoryPath, this.Monitor);
+
+            this.localAssets = new LocalAssetCatalog(helper.DirectoryPath);
 
             helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
             helper.Events.GameLoop.SaveLoaded += this.OnSaveLoaded;
@@ -120,13 +123,13 @@ namespace NpcOutfitSelector
 
             this.EnsureConfigRead();
             ModConfig config = this.configStore.Config;
-            this.localAssetsByNpc ??= LocalAssetScanner.BuildOptions(this.Helper.DirectoryPath, characters.Keys.ToList(), this.Monitor);
+            Dictionary<string, List<CharacterAppearanceData>> localOptions = this.localAssets.OptionsFor(characters.Keys);
 
-            List<CharacterAppearanceData> displayAppearances = this.BuildDisplayAppearances(npcName, data);
+            List<CharacterAppearanceData> displayAppearances = BuildDisplayAppearances(npcName, data, localOptions);
 
             string[] categories = AppearanceCategory.CollectGlobalCategories(
                 characters.Values.SelectMany(d => d.Appearance ?? Enumerable.Empty<CharacterAppearanceData>())
-                    .Concat(this.localAssetsByNpc.Values.SelectMany(list => list)));
+                    .Concat(localOptions.Values.SelectMany(list => list)));
             this.Monitor.Log($"{npcName} — resolved outfit per category:", LogLevel.Info);
             foreach (string category in categories)
             {
@@ -151,6 +154,7 @@ namespace NpcOutfitSelector
         private void OnFirstUpdateTicked(object sender, UpdateTickedEventArgs e)
         {
             this.Helper.Events.GameLoop.UpdateTicked -= this.OnFirstUpdateTicked;
+            this.otherModsHaveLoaded = true;
             this.BuildMenu();
         }
 
@@ -266,9 +270,18 @@ namespace NpcOutfitSelector
                 this.EnsureConfigRead();
 
                 IDictionary<string, CharacterData> data = asset.AsDictionary<string, CharacterData>().Data;
-                this.localAssetsByNpc ??= LocalAssetScanner.BuildOptions(this.Helper.DirectoryPath, data.Keys.ToList(), this.Monitor);
+                List<string> notes = ForcedEntries.Apply(data, this.configStore.Config, this.localAssets.OptionsFor(data.Keys));
 
-                foreach (string note in ForcedEntries.Apply(data, this.configStore.Config, this.localAssetsByNpc))
+                // The game first loads this asset before Content Patcher has added any NPC.
+                if (!this.otherModsHaveLoaded)
+                {
+                    return;
+                }
+                foreach (string warning in this.localAssets.Warnings)
+                {
+                    this.Monitor.LogOnce(warning, LogLevel.Warn);
+                }
+                foreach (string note in notes)
                 {
                     this.Monitor.LogOnce(note, LogLevel.Info);
                 }
@@ -496,7 +509,8 @@ namespace NpcOutfitSelector
             return this.Helper.GameContent.Load<Dictionary<string, CharacterData>>("Data/Characters");
         }
 
-        private List<CharacterAppearanceData> BuildDisplayAppearances(string npcName, CharacterData data)
+        private static List<CharacterAppearanceData> BuildDisplayAppearances(
+            string npcName, CharacterData data, IReadOnlyDictionary<string, List<CharacterAppearanceData>> localAssetsByNpc)
         {
             var displayAppearances = new List<CharacterAppearanceData>
             {
@@ -512,7 +526,7 @@ namespace NpcOutfitSelector
                 displayAppearances.AddRange(data.Appearance.Where(
                     a => a.Id is null || !a.Id.StartsWith(ForcedEntries.IdPrefix, StringComparison.Ordinal)));
             }
-            if (this.localAssetsByNpc.TryGetValue(npcName, out List<CharacterAppearanceData> localOptions))
+            if (localAssetsByNpc.TryGetValue(npcName, out List<CharacterAppearanceData> localOptions))
             {
                 displayAppearances.AddRange(localOptions);
             }
@@ -661,6 +675,7 @@ namespace NpcOutfitSelector
             // which the grid below needs to update its checked outfit as soon as the category changes.
             gmcm.OnFieldChanged(this.ModManifest, this.OnGmcmFieldChanged);
 
+            this.localAssets.RescanOnNextUse();
             Dictionary<string, CharacterData> characters;
             try
             {
@@ -674,7 +689,7 @@ namespace NpcOutfitSelector
                 return;
             }
 
-            this.localAssetsByNpc = LocalAssetScanner.BuildOptions(this.Helper.DirectoryPath, characters.Keys.ToList(), this.Monitor);
+            Dictionary<string, List<CharacterAppearanceData>> localOptions = this.localAssets.OptionsFor(characters.Keys);
 
             // First on the page: GMCM runs beforeMenuOpened in page order, so the file is read
             // here before any other option asks for a value.
@@ -748,7 +763,7 @@ namespace NpcOutfitSelector
                 {
                     continue;
                 }
-                displayAppearancesByNpc[pair.Key] = this.BuildDisplayAppearances(pair.Key, pair.Value);
+                displayAppearancesByNpc[pair.Key] = BuildDisplayAppearances(pair.Key, pair.Value, localOptions);
             }
 
             // Every NPC gets the same full set of categories, not just what it already has — the
@@ -876,7 +891,7 @@ namespace NpcOutfitSelector
 
             this.Monitor.Log(
                 $"Built GMCM list: {npcCount} characters, {appearanceCount} appearance entries "
-                + $"({this.localAssetsByNpc.Values.Sum(list => list.Count)} from local assets).",
+                + $"({localOptions.Values.Sum(list => list.Count)} from local assets).",
                 LogLevel.Info);
         }
     }

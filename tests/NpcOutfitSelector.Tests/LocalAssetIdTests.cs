@@ -53,6 +53,8 @@ namespace NpcOutfitSelector.Tests
 
         public static void Run()
         {
+            CatalogFollowsTheNpcList();
+
             using var folder = new TempFolder();
             Dictionary<string, List<CharacterAppearanceData>> options = Scan(folder.Path);
             Dictionary<string, CharacterAppearanceData> byFile = options.Values
@@ -94,6 +96,35 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("no portrait is null, not skipped", byFile["Haley_Summer"].Portrait, null);
         }
 
+        private static void CatalogFollowsTheNpcList()
+        {
+            using var folder = new TempFolder();
+            string characters = Path.Combine(folder.Path, "assets", "Characters");
+            Directory.CreateDirectory(characters);
+            File.WriteAllBytes(Path.Combine(characters, "Haley_Spring.png"), new byte[0]);
+            File.WriteAllBytes(Path.Combine(characters, "Sophia_Spring.png"), new byte[0]);
+            var catalog = new LocalAssetCatalog(folder.Path);
+
+            Assert.Section("Custom PNGs of an NPC that Content Patcher adds after the first load");
+            Assert.Equal("before: only the vanilla NPC", string.Join(",", catalog.OptionsFor(new[] { "Haley" }).Keys), "Haley");
+            Assert.Equal("and a warning about the other file", catalog.Warnings.Count, 1);
+            Assert.Equal("after: both", string.Join(",", catalog.OptionsFor(new[] { "Haley", "Sophia" }).Keys.OrderBy(name => name)), "Haley,Sophia");
+            Assert.Equal("and no warning", catalog.Warnings.Count, 0);
+
+            var data = new Dictionary<string, CharacterData> { ["Haley"] = new(), ["Sophia"] = new() };
+            catalog = new LocalAssetCatalog(folder.Path);
+            catalog.OptionsFor(new[] { "Haley" });
+            var config = new ModConfig();
+            config.SetSelectedOutfitId("Sophia", "Spring", "LocalAsset::Sophia::Spring::Spring");
+            ForcedEntries.Apply(data, config, catalog.OptionsFor(data.Keys));
+            Assert.Equal("so her saved pick applies", data["Sophia"].Appearance.Count, 1);
+
+            File.WriteAllBytes(Path.Combine(characters, "Haley_Fall.png"), new byte[0]);
+            Assert.Equal("a file added while playing waits for a rescan", catalog.OptionsFor(data.Keys)["Haley"].Count, 1);
+            catalog.RescanOnNextUse();
+            Assert.Equal("which finds it", catalog.OptionsFor(data.Keys)["Haley"].Count, 2);
+        }
+
         // Per NPC, as ForcedEntries looks a saved pick up.
         private static CharacterAppearanceData Resolve(Dictionary<string, List<CharacterAppearanceData>> options, string savedId)
         {
@@ -116,7 +147,7 @@ namespace NpcOutfitSelector.Tests
             }
             File.WriteAllBytes(Path.Combine(portraits, "Haley_Spring.png"), new byte[0]);
 
-            return LocalAssetScanner.BuildOptions(modFolder, Npcs, new FakeMonitor());
+            return LocalAssetScanner.Scan(modFolder, Npcs).Options;
         }
     }
 }
