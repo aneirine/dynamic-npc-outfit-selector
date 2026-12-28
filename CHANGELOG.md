@@ -30,6 +30,28 @@ in it is changed or removed. Going back to 1.1.2 is safe and keeps every pick.
   your spelling) when you pick another outfit, and clearing the slot removes every spelling of it.
   A hand-typed `Event: <id>` is the one exception: the game matches its id exactly.
 
+**Outfits that didn't apply**
+- Weather and Where now follow the character, as the README always said. The rules checked the
+  weather and place where *you* were, so `Summer::Where_Beach` dressed Alex for the beach while you
+  stood on it, and not when he did. If you set such picks, you will see them at different times now.
+- Custom PNGs for characters added by Content Patcher mods apply from the start, and the SMAPI log
+  no longer calls their files unknown.
+- "Default" works for Leo, Mister Qi and Old Mariner, whose texture files are named differently.
+- A place with spaces in its name, from the Where list, now matches.
+- Picks also apply when another pack edits the same characters with `Late` priority.
+- If `config.json` had a field name typed in another case (`selectedoutfits`), new picks could be
+  saved next to it and ignored. They now go into the field you typed.
+
+**Fixes on the menu page**
+- Clicking Save, Cancel or Default no longer also ticks an outfit scrolled under the buttons.
+- Outfits and buttons react to clicks in split-screen.
+- They also keep working after you press Default on a page opened with the hotkey.
+- A new hotkey isn't forgotten when you search before saving, or kept when you press Cancel.
+- The dropdowns start at the current season each time you open the page.
+- Krobus and Dwarf previews no longer show a strip of the next animation row.
+- An outfit whose pack gave it no id is shown but can't be ticked; it never applied.
+- `outfit_dump` and `outfit_categories` accept names with spaces, in any case.
+
 **Small fixes**
 - The mod's description no longer says "Beach" for Ginger Island outfits.
 - `assets/README.txt` points at xnb.pillow.rocks for turning an old XNB mod into PNGs.

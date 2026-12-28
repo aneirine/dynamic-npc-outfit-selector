@@ -31,11 +31,15 @@ them at startup from the path baked in at build time — see `Program.cs`.
 |---|---|
 | `Program.cs` | Entry point and the assembly resolver, kept separate so it is registered before any game type is touched. |
 | `CategoryKeyTests.cs` | Key format, scores and compiled conditions. |
-| `PriorityTests.cs` | Which picks the game would choose between on a given day: custom categories, `Other`, case variants, keys with no base, and how the menu reads case variants. Lines marked `1.1.2:` show what 1.1.2 did before ties were settled. |
+| `PriorityTests.cs` | Which picks the game would choose between on a given day: custom categories, `Other`, case variants, keys with no base, and how the menu reads case variants. |
 | `ConfigFileTests.cs` | Each fixture through the real load path: SMAPI's JSON reader, migration, save, and back. Also the backups, and files that are unreadable, empty, read-only or missing. |
 | `LocalAssetIdTests.cs` | The Ids of custom PNGs, exactly as each release produced them. |
 | `ForcedEntryTests.cs` | A saved pick turned into the entry injected into `Data/Characters`. |
 | `CompatTests.cs` | Every config in `fixtures/generated` must hand the game what the released 1.1.1 and 1.1.2 did, before and after a save, and 1.1.2 must read what this version writes. |
+| `ConfigDraftTests.cs` | The menu's working copy: what Save, Default, Cancel and GMCM's keybinds page may write. |
+| `DropdownDefaultsTests.cs` | Which weather and place the dropdowns open on. |
+| `MenuRowTests.cs` | Card layout, preview frames, and which clicks count as being on a row. |
+| `OutfitCatalogTests.cs` | What the menu offers for each NPC, and name lookup for the console commands. |
 | `ConfigGenerator.cs` | Writes `fixtures/generated` (`--generate`, see below). |
 | `SmapiFakes.cs` | `Helper.Data` and a monitor, backed by SMAPI's own `JsonHelper` and converters. |
 | `Assert.cs` | Small harness — prints expected next to actual and collects failures. |
@@ -84,7 +88,9 @@ with `old/`, and the current code reading `edited/` must match `expected-1.1.2-o
 The only allowed differences are the fixes listed in `CompatTests.KnownFixes` and, since 1.1.3,
 real ties: where a release handed the game several forced entries for one character with the same
 Precedence and the same conditions (a coin flip in game), exactly one of them must be left, and
-every other line must still match exactly and in order (`CompatTests.TieGroups`).
+every other line must still match exactly and in order (`CompatTests.TieGroups`). The releases' own
+entries are also compared with `Here` read as `Target` (`CompatTests.FollowTheNpc`): they tested the
+player's location, 1.1.3 tests the NPC's.
 
 To regenerate, after a change to the generator or the scenario, from the repo root:
 
