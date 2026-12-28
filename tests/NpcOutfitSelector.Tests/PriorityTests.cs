@@ -14,11 +14,26 @@ namespace NpcOutfitSelector.Tests
     {
         public static void Run()
         {
+            WeatherAndPlaceFollowTheNpc();
             CustomCategories();
             CaseVariants();
             KeysWithNoBase();
             MenuSeesCaseVariants();
             Notes();
+        }
+
+        private static void WeatherAndPlaceFollowTheNpc()
+        {
+            Assert.Section("Weather and place are the NPC's, not the player's");
+            Day npcAtBeach = Day.SummerSunBeach with { PlayerPlace = "Town" };
+            Day playerAtBeach = Day.SummerSunTown with { PlayerPlace = "Beach" };
+            ModConfig beach = Picks(("Summer", "pack.A"), ("Summer::Where_Beach", "pack.B"));
+            Assert.Equal("the NPC at the beach, the player in town", Candidates(beach, npcAtBeach), "Summer::Where_Beach=pack.B");
+            Assert.Equal("the player at the beach, the NPC in town", Candidates(beach, playerAtBeach), "Summer=pack.A");
+            ModConfig rain = Picks(("Spring", "pack.A"), ("Spring::Weather_Raining", "pack.B"));
+            Assert.Equal("rain where the NPC is, sun where the player is", Candidates(rain, Day.SpringRainTown), "Spring::Weather_Raining=pack.B");
+            Assert.Equal("the other way round",
+                Candidates(rain, Day.SpringRainTown with { Weather = "Sun", PlayerWeather = "Rain" }), "Spring=pack.A");
         }
 
         private static void CustomCategories()
@@ -144,6 +159,9 @@ namespace NpcOutfitSelector.Tests
         // A day as ChooseAppearance sees it from the NPC's location.
         internal sealed record Day(string Season, string Weather, string Place, bool Outdoors, string EventId = null)
         {
+            public string PlayerWeather { get; init; } = "Sun";
+            public string PlayerPlace { get; init; } = "Farm";
+
             public static readonly Day SummerSunTown = new("Summer", "Sun", "Town", true);
             public static readonly Day SummerSunBeach = new("Summer", "Sun", "Beach", true);
             public static readonly Day WinterSnowSaloon = new("Winter", "Snow", "Saloon", false);
@@ -209,8 +227,8 @@ namespace NpcOutfitSelector.Tests
                 bool holds = parts[0] switch
                 {
                     "SEASON" => parts.Skip(1).Any(s => s.Equals(day.Season, StringComparison.OrdinalIgnoreCase)),
-                    "WEATHER" => parts.Skip(2).Any(w => w.Equals(day.Weather, StringComparison.OrdinalIgnoreCase)),
-                    "LOCATION_NAME" => parts.Skip(2).Any(p => p.Equals(day.Place, StringComparison.OrdinalIgnoreCase)),
+                    "WEATHER" => parts.Skip(2).Any(w => w.Equals(OfLocation(parts[1], day.PlayerWeather, day.Weather), StringComparison.OrdinalIgnoreCase)),
+                    "LOCATION_NAME" => parts.Skip(2).Any(p => p.Equals(OfLocation(parts[1], day.PlayerPlace, day.Place), StringComparison.OrdinalIgnoreCase)),
                     "IS_EVENT" => day.EventId is not null && parts.Skip(1).Contains(day.EventId),
                     _ => throw new InvalidOperationException($"unexpected query {query}"),
                 };
@@ -221,6 +239,13 @@ namespace NpcOutfitSelector.Tests
             }
             return true;
         }
+
+        private static string OfLocation(string locationArg, string player, string npc) => locationArg switch
+        {
+            "Here" => player,
+            "Target" => npc,
+            _ => throw new InvalidOperationException($"unexpected location {locationArg}"),
+        };
 
         private static int Score(string key) => AppearanceCategory.ScoreForCategory(key);
     }

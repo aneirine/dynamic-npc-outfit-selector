@@ -76,7 +76,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("custom PNG for Island", Describe(haley[0]),
                 $"NpcOutfitSelector.Force.Haley.Island | {LocalBeachSprite} | (null) | -5000016 | (none) | True/True | island True");
             Assert.Equal("pack outfit for sunny summer", Describe(haley[1]),
-                "NpcOutfitSelector.Force.Haley.Summer::Weather_Sunny | Characters/Haley_PackSummer | Portraits/Haley_PackSummer | -5000018 | SEASON Summer, WEATHER Here Sun | True/True | island False");
+                "NpcOutfitSelector.Force.Haley.Summer::Weather_Sunny | Characters/Haley_PackSummer | Portraits/Haley_PackSummer | -5000018 | SEASON Summer, WEATHER Target Sun | True/True | island False");
             Assert.Equal("the pack's own entry stays, after them", haley[2].Id, "pack.HaleySummer");
 
             Assert.Section("An outfit that no longer exists, or an NPC that doesn't");

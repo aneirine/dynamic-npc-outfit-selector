@@ -289,19 +289,19 @@ namespace NpcOutfitSelector
 
             if (weather is not null)
             {
-                // "Here" is the NPC's own location — that's the context ChooseAppearance passes.
+                // Target is the NPC's location; Here would be the player's.
                 string weatherConstant =
                     AppearanceConstants.WeatherConstantsByKey.TryGetValue(weather, out string known)
                         ? known
                         : weather;
-                queries.Add($"WEATHER Here {weatherConstant}");
+                queries.Add($"WEATHER Target {weatherConstant}");
             }
 
             if (IsExactPlace(where))
             {
                 // A real query, unlike Indoor/Outdoor — so the entry's own Indoors/Outdoors fields
                 // stay untouched; the place name already constrains both.
-                queries.Add($"LOCATION_NAME Here {where}");
+                queries.Add($"LOCATION_NAME Target {where}");
             }
 
             return queries.Count > 0 ? string.Join(", ", queries) : null;

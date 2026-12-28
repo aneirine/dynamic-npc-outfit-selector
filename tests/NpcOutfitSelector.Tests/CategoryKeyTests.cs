@@ -46,7 +46,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Section("A key needs no base at all");
             Assert.Equal("weather alone", Compose("", "Sunny", "Any"), "Weather_Sunny");
             Assert.Equal("weather and place", Compose("", "Sunny", "Beach"), "Weather_Sunny::Where_Beach");
-            Assert.Equal("no SEASON clause", Forced("Weather_Sunny").Condition, "WEATHER Here Sun");
+            Assert.Equal("no SEASON clause", Forced("Weather_Sunny").Condition, "WEATHER Target Sun");
         }
 
         // Both axes are open-ended: other mods add maps, and WeatherCondition.Weather in
@@ -55,11 +55,11 @@ namespace NpcOutfitSelector.Tests
         private static void UnknownValues()
         {
             Assert.Section("Unknown values pass through to the game");
-            Assert.Equal("modded weather", Forced("Spring::Weather_RedRain").Condition, "SEASON Spring, WEATHER Here RedRain");
+            Assert.Equal("modded weather", Forced("Spring::Weather_RedRain").Condition, "SEASON Spring, WEATHER Target RedRain");
             Assert.True("not mistaken for a place", !Forced("Spring::Weather_RedRain").Condition.Contains("LOCATION_NAME"));
-            Assert.Equal("modded place", Forced("Spring::Where_ModdedTown").Condition, "SEASON Spring, LOCATION_NAME Here ModdedTown");
+            Assert.Equal("modded place", Forced("Spring::Where_ModdedTown").Condition, "SEASON Spring, LOCATION_NAME Target ModdedTown");
             Assert.Equal("both at once", Forced("Spring::Weather_RedRain::Where_ModdedTown").Condition,
-                "SEASON Spring, WEATHER Here RedRain, LOCATION_NAME Here ModdedTown");
+                "SEASON Spring, WEATHER Target RedRain, LOCATION_NAME Target ModdedTown");
             Assert.Equal("modded weather still scores as weather", Score("Spring::Weather_RedRain"), 18);
         }
 
@@ -129,7 +129,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("lower-case key scores like the canonical one",
                 $"{Score("winter::weather_snowing")}/{Score("Winter::Weather_Snowing")}", "18/18");
             Assert.Equal("and keeps its own spelling in the condition",
-                Forced("winter::weather_snowing").Condition, "SEASON winter, WEATHER Here Snow");
+                Forced("winter::weather_snowing").Condition, "SEASON winter, WEATHER Target Snow");
             var config = new ModConfig();
             config.SetSelectedOutfitId("Haley", "winter::weather_snowing", "x");
             Assert.Equal("the menu sees it as set (1.1.3)", config.HasOverride("Haley", "Winter::Weather_Snowing"), true);
@@ -152,7 +152,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("indoor clears Outdoors", $"{indoor.Indoors}/{indoor.Outdoors}", "True/False");
 
             CharacterAppearanceData place = Forced("Spring::Where_Beach");
-            Assert.Equal("a place is a query", place.Condition, "SEASON Spring, LOCATION_NAME Here Beach");
+            Assert.Equal("a place is a query", place.Condition, "SEASON Spring, LOCATION_NAME Target Beach");
             Assert.Equal("a place leaves the fields alone", $"{place.Indoors}/{place.Outdoors}", "True/True");
 
             Assert.Equal("festival", Forced("Egg Festival").Condition, "IS_EVENT festival_spring13");

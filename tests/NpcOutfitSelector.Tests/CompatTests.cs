@@ -56,7 +56,7 @@ namespace NpcOutfitSelector.Tests
                 entries += want.Count;
 
                 (List<string> fromOld, JObject saved) = RunCurrent(Path.Combine(Dir, "old", name));
-                Compare(name + " (old file)", fromOld, want, oldFailures, settleTies: true);
+                Compare(name + " (old file)", fromOld, want, oldFailures, currentAgainstReleased: true);
 
                 string newPath = Path.Combine(Dir, "new", name);
                 if (!File.Exists(newPath) || !JToken.DeepEquals(ReadJson(newPath), saved))
@@ -65,7 +65,7 @@ namespace NpcOutfitSelector.Tests
                 }
                 else
                 {
-                    Compare(name + " (saved by this version)", RunCurrent(newPath).Described, want, newFailures, settleTies: true);
+                    Compare(name + " (saved by this version)", RunCurrent(newPath).Described, want, newFailures, currentAgainstReleased: true);
                 }
 
                 if (!expectedOnNew.TryGetValue(name, out List<string> onNew))
@@ -123,7 +123,7 @@ namespace NpcOutfitSelector.Tests
                     continue;
                 }
 
-                Compare(name + " (old file, 1.1.2)", RunCurrent(Path.Combine(Dir, "old", name)).Described, reference, sameAs112, settleTies: true);
+                Compare(name + " (old file, 1.1.2)", RunCurrent(Path.Combine(Dir, "old", name)).Described, reference, sameAs112, currentAgainstReleased: true);
                 Compare(name + " (saved by this version, read by 1.1.2)", onNew, reference, downgradeSaved);
 
                 string editedPath = Path.Combine(Dir, "edited", name);
@@ -136,7 +136,7 @@ namespace NpcOutfitSelector.Tests
                 {
                     unreadBy112.Add(name);
                 }
-                Compare(name + " (edited and saved by this version, read by 1.1.2)", RunCurrent(editedPath).Described, onEdited, downgradeEdited, settleTies: true);
+                Compare(name + " (edited and saved by this version, read by 1.1.2)", RunCurrent(editedPath).Described, onEdited, downgradeEdited, currentAgainstReleased: true);
             }
 
             Assert.Note($"real ties settled against 1.1.2: {settledConfigs.Count - settledBefore} comparisons");
@@ -218,17 +218,21 @@ namespace NpcOutfitSelector.Tests
             return result;
         }
 
-        // With settleTies, the one deliberate change of 1.1.3 (P3-9) is allowed: where 1.1.1 handed
+        // With currentAgainstReleased, the one deliberate change of 1.1.3 (P3-9) is allowed: where 1.1.1 handed
         // the game forced entries it could only pick between at random (same NPC, Precedence and
         // conditions), exactly one of them must be left. Every other line must still match 1.1.1
         // exactly and in order, so a config without such a tie gets the very same entries.
-        private static void Compare(string label, List<string> actual, List<string> want, List<string> failures, bool settleTies = false)
+        private static void Compare(string label, List<string> actual, List<string> want, List<string> failures, bool currentAgainstReleased = false)
         {
+            if (currentAgainstReleased)
+            {
+                want = want.Select(FollowTheNpc).ToList();
+            }
             if (actual.SequenceEqual(want))
             {
                 return;
             }
-            if (settleTies)
+            if (currentAgainstReleased)
             {
                 List<HashSet<string>> ties = TieGroups(want);
                 var tied = new HashSet<string>(ties.SelectMany(group => group));
@@ -255,6 +259,12 @@ namespace NpcOutfitSelector.Tests
                 failures.Add("    same entries, different order");
             }
         }
+
+        // Releases up to 1.1.2 tested the player's location in their own entries, against the README.
+        private static string FollowTheNpc(string releasedLine) =>
+            releasedLine.Contains(": " + ForcedEntries.IdPrefix, StringComparison.Ordinal)
+                ? releasedLine.Replace("WEATHER Here ", "WEATHER Target ").Replace("LOCATION_NAME Here ", "LOCATION_NAME Target ")
+                : releasedLine;
 
         private static readonly List<string> settledConfigs = new();
         private static int settledEntries;
