@@ -8,12 +8,7 @@ namespace NpcOutfitSelector
 {
     internal sealed record LocalAssetScan(Dictionary<string, List<CharacterAppearanceData>> Options, List<string> Warnings);
 
-    internal sealed class LocalAssetFile
-    {
-        public string NpcName;
-        public string RawCondition;
-        public string RelativePath;
-    }
+    internal sealed record LocalAssetFile(string NpcName, string RawCondition, string RelativePath);
 
     internal static class LocalAssetScanner
     {
@@ -46,20 +41,9 @@ namespace NpcOutfitSelector
                     continue;
                 }
 
-                string matchedNpc = null;
-                string condition = null;
-                foreach (string npcName in namesByLength)
-                {
-                    string normalizedNpc = npcName.Replace(" ", "");
-                    if (basename.StartsWith(normalizedNpc + "_", StringComparison.OrdinalIgnoreCase))
-                    {
-                        matchedNpc = npcName;
-                        condition = basename.Substring(normalizedNpc.Length + 1);
-                        break;
-                    }
-                }
-
-                if (matchedNpc is null)
+                string npcName = namesByLength.FirstOrDefault(
+                    name => basename.StartsWith(FileNameOf(name) + "_", StringComparison.OrdinalIgnoreCase));
+                if (npcName is null)
                 {
                     warnings.Add(
                         $"Skipping '{basename}.png' under assets/{subfolder}/ — its name doesn't start "
@@ -67,52 +51,43 @@ namespace NpcOutfitSelector
                     continue;
                 }
 
-                results.Add(new LocalAssetFile
-                {
-                    NpcName = matchedNpc,
-                    RawCondition = condition,
-                    RelativePath = Path.GetRelativePath(modFolderPath, filePath).Replace('\\', '/'),
-                });
+                results.Add(new LocalAssetFile(
+                    npcName,
+                    basename.Substring(FileNameOf(npcName).Length + 1),
+                    Path.GetRelativePath(modFolderPath, filePath).Replace('\\', '/')));
             }
 
             return results;
         }
 
+        private static string FileNameOf(string npcName) => npcName.Replace(" ", "");
+
         public static LocalAssetScan Scan(string modFolderPath, IReadOnlyList<string> knownNpcNames)
         {
             var warnings = new List<string>();
-            List<LocalAssetFile> spriteFiles = ScanFolder(modFolderPath, "Characters", knownNpcNames, warnings);
-            List<LocalAssetFile> portraitFiles = ScanFolder(modFolderPath, "Portraits", knownNpcNames, warnings);
+            List<LocalAssetFile> sprites = ScanFolder(modFolderPath, "Characters", knownNpcNames, warnings);
+            Dictionary<string, string> portraits = ScanFolder(modFolderPath, "Portraits", knownNpcNames, warnings)
+                .ToDictionary(PairingKey, file => ToAssetName(file.RelativePath), StringComparer.OrdinalIgnoreCase);
 
-            var portraitAssetByKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (LocalAssetFile portraitFile in portraitFiles)
-            {
-                portraitAssetByKey[$"{portraitFile.NpcName}::{portraitFile.RawCondition}"] =
-                    ToAssetName(portraitFile.RelativePath);
-            }
+            Dictionary<string, List<CharacterAppearanceData>> options = sprites
+                .GroupBy(sprite => sprite.NpcName, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    npc => npc.Key,
+                    npc => npc.Select(sprite => ToOutfit(sprite, portraits.GetValueOrDefault(PairingKey(sprite)))).ToList(),
+                    StringComparer.OrdinalIgnoreCase);
+            return new LocalAssetScan(options, warnings);
+        }
 
-            var result = new Dictionary<string, List<CharacterAppearanceData>>(StringComparer.OrdinalIgnoreCase);
-            foreach (LocalAssetFile spriteFile in spriteFiles)
-            {
-                string category = AppearanceClassifier.CategoryFromFileName(spriteFile.RawCondition);
-                portraitAssetByKey.TryGetValue(
-                    $"{spriteFile.NpcName}::{spriteFile.RawCondition}", out string portraitAsset);
+        private static string PairingKey(LocalAssetFile file) => $"{file.NpcName}::{file.RawCondition}";
 
-                CharacterAppearanceData entry = AppearanceEntryBuilder.BuildLocalEntry(
-                    id: new LocalAssetId(spriteFile.NpcName, category, spriteFile.RawCondition).ToString(),
-                    category: category,
-                    sprite: ToAssetName(spriteFile.RelativePath),
-                    portrait: portraitAsset);
-
-                if (!result.TryGetValue(spriteFile.NpcName, out List<CharacterAppearanceData> list))
-                {
-                    list = new List<CharacterAppearanceData>();
-                    result[spriteFile.NpcName] = list;
-                }
-                list.Add(entry);
-            }
-
-            return new LocalAssetScan(result, warnings);
+        private static CharacterAppearanceData ToOutfit(LocalAssetFile sprite, string portrait)
+        {
+            string category = AppearanceClassifier.CategoryFromFileName(sprite.RawCondition);
+            return AppearanceEntryBuilder.BuildLocalEntry(
+                id: new LocalAssetId(sprite.NpcName, category, sprite.RawCondition).ToString(),
+                category: category,
+                sprite: ToAssetName(sprite.RelativePath),
+                portrait: portrait);
         }
 
         // A 1.0.1 pick can carry an older guess at the category, so the file name decides.
@@ -126,7 +101,7 @@ namespace NpcOutfitSelector
             return options.FirstOrDefault(option => LocalAssetId.TryParse(option.Id, out LocalAssetId id) && id.IsSameFile(saved));
         }
 
-        public static string ToAssetName(string relativePath) =>
+        private static string ToAssetName(string relativePath) =>
             AppearanceConstants.LocalAssetPathPrefix + Path.ChangeExtension(relativePath, null);
     }
 }

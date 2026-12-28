@@ -27,38 +27,17 @@ namespace NpcOutfitSelector
 
                 foreach ((string category, string outfitId) in config.GetEffectivePicks(npcName))
                 {
-                    if (outfitId is null)
+                    CharacterAppearanceData outfit = FindOutfit(npcName, charData, outfitId, localAssetsByNpc);
+                    if (outfit is null)
                     {
                         continue;
-                    }
-
-                    string sprite;
-                    string portrait;
-                    if (outfitId == AppearanceConstants.DefaultAppearanceId)
-                    {
-                        sprite = BaseTextures.Sprite(npcName, charData);
-                        portrait = BaseTextures.Portrait(npcName, charData);
-                    }
-                    else
-                    {
-                        CharacterAppearanceData match = charData.Appearance.FirstOrDefault(a => a.Id == outfitId);
-                        if (match is null && localAssetsByNpc.TryGetValue(npcName, out List<CharacterAppearanceData> localOptions))
-                        {
-                            match = LocalAssetScanner.FindSaved(localOptions, outfitId);
-                        }
-                        if (match is null)
-                        {
-                            continue;
-                        }
-                        sprite = match.Sprite;
-                        portrait = match.Portrait;
                     }
 
                     CharacterAppearanceData entry = AppearanceEntryBuilder.BuildForcedEntry(
                         id: $"{IdPrefix}{npcName}.{category}",
                         category: category,
-                        sprite: sprite,
-                        portrait: portrait);
+                        sprite: outfit.Sprite,
+                        portrait: outfit.Portrait);
                     charData.Appearance.Insert(0, entry);
                     forced.Add((category, entry));
                 }
@@ -66,6 +45,26 @@ namespace NpcOutfitSelector
                 LeaveOutTies(npcName, charData.Appearance, forced, notes);
             }
             return notes;
+        }
+
+        private static CharacterAppearanceData FindOutfit(
+            string npcName,
+            CharacterData npc,
+            string outfitId,
+            IReadOnlyDictionary<string, List<CharacterAppearanceData>> localAssetsByNpc)
+        {
+            if (outfitId is null)
+            {
+                return null;
+            }
+            if (outfitId == AppearanceConstants.DefaultAppearanceId)
+            {
+                return BaseTextures.DefaultOutfit(npcName, npc);
+            }
+            return npc.Appearance.FirstOrDefault(entry => entry.Id == outfitId)
+                ?? (localAssetsByNpc.TryGetValue(npcName, out List<CharacterAppearanceData> ownFiles)
+                    ? LocalAssetScanner.FindSaved(ownFiles, outfitId)
+                    : null);
         }
 
         // The game picks between equal entries at random each day.

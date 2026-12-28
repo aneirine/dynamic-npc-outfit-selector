@@ -86,7 +86,7 @@ namespace NpcOutfitSelector.Tests
                     Assert.Equal($"{name}: a save still works", store.Save(store.Config), true);
                     Assert.Equal($"{name}: and leaves the backup as it was", File.ReadAllBytes(backup).SequenceEqual(goodBackup), true);
                     Assert.Equal($"{name}: the warning goes once saved", store.EmptyFileWarning, null);
-                    Assert.Equal($"{name}: the save reads back", Load(data, new FakeMonitor()).GetSelectedOutfitId("Haley", "Fall", null), "pack.New");
+                    Assert.Equal($"{name}: the save reads back", Load(data, new FakeMonitor()).GetOverride("Haley", "Fall"), "pack.New");
                 }
             }
 
@@ -187,7 +187,7 @@ namespace NpcOutfitSelector.Tests
 
                     File.Copy(beforeReset, path, overwrite: true);
                     Assert.Equal($"{fixture}: and putting it back restores this session's pick",
-                        Load(data, new FakeMonitor()).GetSelectedOutfitId("Haley", "Fall", null), "pack.ThisSession");
+                        Load(data, new FakeMonitor()).GetOverride("Haley", "Fall"), "pack.ThisSession");
                 }
             }
 
@@ -335,9 +335,9 @@ namespace NpcOutfitSelector.Tests
             {
                 ModConfig config = Load(data, new FakeMonitor());
                 Assert.Equal("a null NPC table reads as empty", config.SelectedOutfits["Sam"].Count, 0);
-                Assert.Equal("a null outfit isn't an override", config.HasOverride("Emily", "Spring"), false);
-                Assert.Equal("and falls back to the natural pick", config.GetSelectedOutfitId("Emily", "Spring", "natural"), "natural");
-                Assert.Equal("the rest still applies", config.GetSelectedOutfitId("Emily", "Summer", "natural"), "pack.EmilySummer");
+                Assert.Equal("a null outfit isn't an override", config.GetOverride("Emily", "Spring") is not null, false);
+                Assert.Equal("and falls back to the natural pick", config.GetOverride("Emily", "Spring") ?? "natural", "natural");
+                Assert.Equal("the rest still applies", config.GetOverride("Emily", "Summer") ?? "natural", "pack.EmilySummer");
             }
 
             (data, folder) = Open("config-null-outfits.json");
@@ -367,9 +367,9 @@ namespace NpcOutfitSelector.Tests
                 draft.SetSelectedOutfitId("Krobus", "Spring", "pack.Draft");
                 draft.ClearOverride("Sam", "Fall");
 
-                Assert.Equal("an edit to an NPC with picks", live.HasOverride("Haley", "Fall"), false);
+                Assert.Equal("an edit to an NPC with picks", live.GetOverride("Haley", "Fall") is not null, false);
                 Assert.Equal("an NPC new to the draft", live.SelectedOutfits.ContainsKey("Krobus"), false);
-                Assert.Equal("a cleared pick", live.GetSelectedOutfitId("Sam", "Fall", null), "Default");
+                Assert.Equal("a cleared pick", live.GetOverride("Sam", "Fall"), "Default");
                 Assert.Equal("the copy starts out equal", string.Join("|", EffectivePicks(Load(data, new FakeMonitor()).Clone())),
                     string.Join("|", EffectivePicks(live)));
                 Assert.Equal("and carries the hotkey", live.Clone().MenuHotkey.ToString(), "F9");
@@ -581,7 +581,7 @@ namespace NpcOutfitSelector.Tests
                 Assert.Equal("Reset emptied the live file", Load(data, new FakeMonitor()).SelectedOutfits.Count, 0);
 
                 File.Copy(beforeReset, path, overwrite: true);
-                Assert.Equal("renaming it back undoes the reset", Load(data, new FakeMonitor()).GetSelectedOutfitId("Haley", "Fall", null), "pack.Second");
+                Assert.Equal("renaming it back undoes the reset", Load(data, new FakeMonitor()).GetOverride("Haley", "Fall"), "pack.Second");
 
                 var nextSession = new ConfigStore(data, folder.Path, new FakeMonitor());
                 nextSession.Reload();

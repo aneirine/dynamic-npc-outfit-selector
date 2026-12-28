@@ -4,11 +4,15 @@ namespace NpcOutfitSelector
 {
     internal static class BaseTextures
     {
-        public static string Sprite(string npcName, CharacterData data) => $"Characters/{TextureName(npcName, data)}";
-
-        public static string Portrait(string npcName, CharacterData data) => $"Portraits/{TextureName(npcName, data)}";
-
-        private static string TextureName(string npcName, CharacterData data) =>
-            string.IsNullOrEmpty(data.TextureName) ? npcName : data.TextureName;
+        public static CharacterAppearanceData DefaultOutfit(string npcName, CharacterData npc)
+        {
+            string textureName = string.IsNullOrEmpty(npc.TextureName) ? npcName : npc.TextureName;
+            return new CharacterAppearanceData
+            {
+                Id = AppearanceConstants.DefaultAppearanceId,
+                Sprite = $"Characters/{textureName}",
+                Portrait = $"Portraits/{textureName}",
+            };
+        }
     }
 }

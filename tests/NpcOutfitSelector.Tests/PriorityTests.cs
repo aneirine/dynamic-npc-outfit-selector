@@ -105,8 +105,8 @@ namespace NpcOutfitSelector.Tests
         {
             Assert.Section("The menu and a hand-typed lower-case key");
             ModConfig config = Picks(("winter::weather_snowing", "pack.A"));
-            Assert.Equal("is shown as set", config.HasOverride("Haley", "Winter::Weather_Snowing"), true);
-            Assert.Equal("with its outfit", config.GetSelectedOutfitId("Haley", "Winter::Weather_Snowing", "natural"), "pack.A");
+            Assert.Equal("is shown as set", config.GetOverride("Haley", "Winter::Weather_Snowing") is not null, true);
+            Assert.Equal("with its outfit", config.GetOverride("Haley", "Winter::Weather_Snowing") ?? "natural", "pack.A");
             config.SetSelectedOutfitId("Haley", "Winter::Weather_Snowing", "pack.B");
             Assert.Equal("a pick updates it, keeping its spelling", string.Join(", ", config.SelectedOutfits["Haley"]), "[winter::weather_snowing, pack.B]");
             config.ClearOverride("Haley", "Winter::Weather_Snowing");
@@ -114,16 +114,16 @@ namespace NpcOutfitSelector.Tests
 
             Assert.Section("The menu and two spellings of one slot");
             config = Picks(("winter", "pack.A"), ("Winter", "pack.B"), ("Spring", "pack.C"));
-            Assert.Equal("shows the one the game uses", config.GetSelectedOutfitId("Haley", "Winter", "natural"), "pack.B");
+            Assert.Equal("shows the one the game uses", config.GetOverride("Haley", "Winter") ?? "natural", "pack.B");
             config.SetSelectedOutfitId("Haley", "Winter", "pack.D");
             Assert.Equal("a pick changes that one", string.Join(", ", config.SelectedOutfits["Haley"]), "[winter, pack.A], [Winter, pack.D], [Spring, pack.C]");
             Assert.Equal("and the game uses it", Candidates(config, Day.WinterSnowSaloon), "Winter=pack.D");
             config = Picks(("Winter", null), ("winter", "pack.A"));
-            Assert.Equal("a null one shows the other", config.GetSelectedOutfitId("Haley", "Winter", "natural"), "pack.A");
+            Assert.Equal("a null one shows the other", config.GetOverride("Haley", "Winter") ?? "natural", "pack.A");
             config.ClearOverride("Haley", "Winter");
             Assert.Equal("clearing removes both", config.SelectedOutfits["Haley"].Count, 0);
             config = Picks(("Event: 58", "pack.A"), ("event: 58", "pack.B"));
-            Assert.Equal("an event id stays its own slot", config.GetSelectedOutfitId("Haley", "Event: 58", "natural"), "pack.A");
+            Assert.Equal("an event id stays its own slot", config.GetOverride("Haley", "Event: 58") ?? "natural", "pack.A");
             config.ClearOverride("Haley", "Event: 58");
             Assert.Equal("and clearing it keeps the other", string.Join(", ", config.SelectedOutfits["Haley"].Keys), "event: 58");
         }

@@ -14,17 +14,9 @@ namespace NpcOutfitSelector
 
         public Dictionary<string, string> GetEffectivePicks(string npcName)
         {
-            var picks = new Dictionary<string, string>();
-            if (!this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) || byCategory is null)
-            {
-                return picks;
-            }
-
-            foreach ((string key, string effective) in EffectiveSources(byCategory))
-            {
-                picks[effective] = byCategory[key];
-            }
-            return picks;
+            return this.TryGetPicks(npcName, out Dictionary<string, string> byCategory)
+                ? EffectiveSources(byCategory).ToDictionary(pick => pick.Effective, pick => byCategory[pick.Key])
+                : new Dictionary<string, string>();
         }
 
         public string GetOverride(string npcName, string category)
@@ -33,14 +25,9 @@ namespace NpcOutfitSelector
             return key is null ? null : this.SelectedOutfits[npcName][key];
         }
 
-        public string GetSelectedOutfitId(string npcName, string category, string naturalOutfitId) =>
-            this.GetOverride(npcName, category) ?? naturalOutfitId;
-
-        public bool HasOverride(string npcName, string category) => this.GetOverride(npcName, category) is not null;
-
         public void ClearOverride(string npcName, string category)
         {
-            if (this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) && byCategory is not null)
+            if (this.TryGetPicks(npcName, out Dictionary<string, string> byCategory))
             {
                 foreach (string key in byCategory.Keys.Where(k => CategoryKey.IsSameSlot(CategoryKey.EffectiveKey(k), category)).ToList())
                 {
@@ -51,7 +38,7 @@ namespace NpcOutfitSelector
 
         public void SetSelectedOutfitId(string npcName, string category, string outfitId)
         {
-            if (!this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) || byCategory is null)
+            if (!this.TryGetPicks(npcName, out Dictionary<string, string> byCategory))
             {
                 byCategory = new Dictionary<string, string>();
                 this.SelectedOutfits[npcName] = byCategory;
@@ -63,13 +50,15 @@ namespace NpcOutfitSelector
         public void ResetNpc(string npcName) => this.SelectedOutfits.Remove(npcName);
 
         public bool HasAnyPick(string npcName) =>
-            this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory)
-            && byCategory is not null
+            this.TryGetPicks(npcName, out Dictionary<string, string> byCategory)
             && byCategory.Values.Any(outfitId => outfitId is not null);
+
+        private bool TryGetPicks(string npcName, out Dictionary<string, string> byCategory) =>
+            this.SelectedOutfits.TryGetValue(npcName, out byCategory) && byCategory is not null;
 
         private string SlotKey(string npcName, string category, bool includeEmpty = false)
         {
-            if (!this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) || byCategory is null)
+            if (!this.TryGetPicks(npcName, out Dictionary<string, string> byCategory))
             {
                 return null;
             }
@@ -109,29 +98,35 @@ namespace NpcOutfitSelector
                     continue;
                 }
 
-                foreach (string key in byCategory.Keys.ToList())
-                {
-                    string renamed = CategoryKey.RenameLegacyBase(key);
-                    string effective = CategoryKey.EffectiveKey(key);
-                    bool hasTwin = byCategory.Keys.Any(other => other != key && CategoryKey.EffectiveKey(other) == effective);
-                    if (renamed != key && !hasTwin)
-                    {
-                        RenameKeepingOrder(byCategory, key, renamed);
-                    }
-                }
-
-                Dictionary<string, string> applied = EffectiveSources(byCategory).ToDictionary(pair => pair.Effective, pair => pair.Key);
-                foreach (string key in byCategory.Keys)
-                {
-                    string winner = applied[CategoryKey.EffectiveKey(key)];
-                    if (winner != key)
-                    {
-                        warnings.Add($"{npcName}: \"{key}\" in config.json is ignored because \"{winner}\" sets the same "
-                            + "outfit slot. Both are kept in the file; delete the one you don't want.");
-                    }
-                }
+                RenameLegacyKeys(byCategory);
+                warnings.AddRange(IgnoredKeyWarnings(npcName, byCategory));
             }
             return warnings;
+        }
+
+        private static void RenameLegacyKeys(Dictionary<string, string> byCategory)
+        {
+            foreach (string key in byCategory.Keys.ToList())
+            {
+                string renamed = CategoryKey.RenameLegacyBase(key);
+                string effective = CategoryKey.EffectiveKey(key);
+                bool hasTwin = byCategory.Keys.Any(other => other != key && CategoryKey.EffectiveKey(other) == effective);
+                if (renamed != key && !hasTwin)
+                {
+                    RenameKeepingOrder(byCategory, key, renamed);
+                }
+            }
+        }
+
+        private static IEnumerable<string> IgnoredKeyWarnings(string npcName, Dictionary<string, string> byCategory)
+        {
+            Dictionary<string, string> applied = EffectiveSources(byCategory).ToDictionary(pick => pick.Effective, pick => pick.Key);
+            return
+                from key in byCategory.Keys
+                let winner = applied[CategoryKey.EffectiveKey(key)]
+                where winner != key
+                select $"{npcName}: \"{key}\" in config.json is ignored because \"{winner}\" sets the same "
+                    + "outfit slot. Both are kept in the file; delete the one you don't want.";
         }
 
         // 1.1.1's rule for duplicates: the key already in canonical form wins, else the first in the file.

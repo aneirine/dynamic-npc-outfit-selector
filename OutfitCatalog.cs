@@ -45,15 +45,7 @@ namespace NpcOutfitSelector
         private static List<CharacterAppearanceData> OutfitsOf(
             string npcName, CharacterData data, IReadOnlyDictionary<string, List<CharacterAppearanceData>> localOptions)
         {
-            var outfits = new List<CharacterAppearanceData>
-            {
-                new()
-                {
-                    Id = AppearanceConstants.DefaultAppearanceId,
-                    Sprite = BaseTextures.Sprite(npcName, data),
-                    Portrait = BaseTextures.Portrait(npcName, data),
-                },
-            };
+            var outfits = new List<CharacterAppearanceData> { BaseTextures.DefaultOutfit(npcName, data) };
             if (data.Appearance is not null)
             {
                 outfits.AddRange(data.Appearance.Where(

@@ -128,7 +128,7 @@ namespace NpcOutfitSelector.Tests
                 Forced("winter::weather_snowing").Condition, "SEASON winter, WEATHER Target Snow");
             var config = new ModConfig();
             config.SetSelectedOutfitId("Haley", "winter::weather_snowing", "x");
-            Assert.Equal("the menu sees it as set (1.1.3)", config.HasOverride("Haley", "Winter::Weather_Snowing"), true);
+            Assert.Equal("the menu sees it as set (1.1.3)", config.GetOverride("Haley", "Winter::Weather_Snowing") is not null, true);
 
             Assert.Section("Keys with no base");
             Assert.Equal("weather only", Score("Weather_Sunny"), 2);
@@ -234,7 +234,7 @@ namespace NpcOutfitSelector.Tests
                 ["Spring::Weather_Any"] = "first",
                 ["Spring::Rainy"] = "second",
             };
-            Assert.Equal("reads as Spring", handEdited.GetSelectedOutfitId("Haley", "Spring", "natural"), "first");
+            Assert.Equal("reads as Spring", handEdited.GetOverride("Haley", "Spring") ?? "natural", "first");
             handEdited.SetSelectedOutfitId("Haley", "Spring", "picked");
             Assert.Equal("a pick keeps the written key", string.Join(",", handEdited.SelectedOutfits["Haley"]), "[Spring::Weather_Any, picked],[Spring::Rainy, second]");
             handEdited.ClearOverride("Haley", "Spring");
