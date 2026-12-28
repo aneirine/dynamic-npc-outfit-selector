@@ -19,6 +19,9 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("nor another season", Open(RainyTown, "Summer::Weather_Raining"), "Any, Any");
             Assert.Equal("a hand-typed key opens on the menu's spelling", Open(RainyTown, "spring::weather_raining::where_town"), "Raining, Town");
 
+            var moddedPlace = new NpcSurroundings("Sun", IsOutdoors: true, "Custom_Place");
+            Assert.Equal("a modded place too", Open(moddedPlace, "Spring::Where_custom_place"), "Any, Custom_Place");
+
             var emptySlot = new Dictionary<string, string> { ["Spring::Weather_Raining"] = null };
             Assert.Equal("a slot saved as null isn't a pick", Describe(emptySlot, RainyTown), "Any, Any");
         }

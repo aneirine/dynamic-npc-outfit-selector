@@ -47,7 +47,7 @@ namespace NpcOutfitSelector
             if (weather is not null)
             {
                 string constant = AppearanceConstants.WeatherConstantsByKey.TryGetValue(weather, out string known) ? known : weather;
-                queries.Add($"WEATHER Target {constant}");
+                queries.Add($"WEATHER Target {QuoteIfSpaced(constant)}");
             }
             if (CategoryKey.IsExactPlace(where))
             {

@@ -28,7 +28,7 @@ namespace NpcOutfitSelector
             helper.Events.Content.AssetRequested += this.OnAssetRequested;
         }
 
-        // Content Patcher adds its NPCs and outfits in its own GameLaunched, so wait a tick.
+        // Content Patcher adds its NPCs in its first UpdateTicked: subscribing here, not in Entry, runs after it.
         private void OnGameLaunched(object sender, GameLaunchedEventArgs e) =>
             this.Helper.Events.GameLoop.UpdateTicked += this.OnFirstUpdateTicked;
 
@@ -36,6 +36,7 @@ namespace NpcOutfitSelector
         {
             this.Helper.Events.GameLoop.UpdateTicked -= this.OnFirstUpdateTicked;
             this.otherModsHaveLoaded = true;
+            this.Helper.GameContent.InvalidateCache(OutfitCatalog.AssetName);
             this.menu.Build();
         }
 

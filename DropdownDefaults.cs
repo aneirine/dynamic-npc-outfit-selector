@@ -21,17 +21,17 @@ namespace NpcOutfitSelector
 
             return (
                 CategoryKey.CanonicalWeatherSpelling(weather) ?? AppearanceConstants.AnyOption,
-                CategoryKey.CanonicalWhereSpelling(where) ?? AppearanceConstants.AnyOption);
+                IsSame(where, now.Place) ? now.Place : CategoryKey.CanonicalWhereSpelling(where) ?? AppearanceConstants.AnyOption);
         }
 
         private static bool Applies((string Base, string Weather, string Where) key, string baseCategory, NpcSurroundings now)
         {
             string insideOrOut = now.IsOutdoors ? AppearanceConstants.OutdoorValue : AppearanceConstants.IndoorValue;
-            return key.Base.Equals(baseCategory, StringComparison.OrdinalIgnoreCase)
-                && (key.Weather is null || key.Weather.Equals(CategoryKey.WeatherKeyForConstant(now.Weather), StringComparison.OrdinalIgnoreCase))
-                && (key.Where is null
-                    || key.Where.Equals(insideOrOut, StringComparison.OrdinalIgnoreCase)
-                    || key.Where.Equals(now.Place, StringComparison.OrdinalIgnoreCase));
+            return IsSame(key.Base, baseCategory)
+                && (key.Weather is null || IsSame(key.Weather, CategoryKey.WeatherKeyForConstant(now.Weather)))
+                && (key.Where is null || IsSame(key.Where, insideOrOut) || IsSame(key.Where, now.Place));
         }
+
+        private static bool IsSame(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
     }
 }

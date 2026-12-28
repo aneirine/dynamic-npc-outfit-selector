@@ -3,8 +3,8 @@
 ## 1.1.3
 
 A Reset button for each character, and outfits that no longer flip between two picks at random.
-Nothing to do when updating: `config.json` is read and written exactly as 1.1.2 does, and nothing
-in it is changed or removed. Going back to 1.1.2 is safe and keeps every pick.
+Nothing to do when updating: the format of `config.json` hasn't changed, and updating changes or
+removes nothing in it. Going back to 1.1.2 is safe and keeps every pick.
 
 **Behaviour change: ties are settled (read this if you edit `config.json` by hand)**
 - Two picks for one character that apply at exactly the same time used to be handed to the game
@@ -14,10 +14,10 @@ in it is changed or removed. Going back to 1.1.2 is safe and keeps every pick.
   names it once per session so you can clear the one you don't want.
 - This only affects characters with such a tie: two custom categories narrowed the same way (for
   example `Casual` and `Wedding`, or `Casual` and `Other`), or one key typed twice in different
-  upper/lower case (`winter` and `Winter`). Every other pick applies exactly as in 1.1.2.
+  upper/lower case (`winter` and `Winter`). Ties are the only thing this rule touches.
 - If you liked the daily coin flip between two custom categories, that's what changes. Random
   outfits are still planned for a later version.
-- Going back to 1.1.2 brings the coin flip back; nothing else changes.
+- Going back to 1.1.2 brings the coin flip back.
 
 **The menu**
 - New "Reset <name>" button under each character's name: clears every outfit picked for that one
@@ -37,16 +37,18 @@ in it is changed or removed. Going back to 1.1.2 is safe and keeps every pick.
 - Custom PNGs for characters added by Content Patcher mods apply from the start, and the SMAPI log
   no longer calls their files unknown.
 - "Default" works for Leo, Mister Qi and Old Mariner, whose texture files are named differently.
-- A place with spaces in its name, from the Where list, now matches.
+- A place or weather with spaces in its name now matches.
 - Picks also apply when another pack edits the same characters with `Late` priority.
 - If `config.json` had a field name typed in another case (`selectedoutfits`), new picks could be
   saved next to it and ignored. They now go into the field you typed.
 
 **Fixes on the menu page**
 - Clicking Save, Cancel or Default no longer also ticks an outfit scrolled under the buttons.
-- Outfits and buttons react to clicks in split-screen.
+- Outfits and buttons react to clicks in split-screen, and each player has their own page. If both
+  edit at once, the last Save wins.
 - They also keep working after you press Default on a page opened with the hotkey.
 - A new hotkey isn't forgotten when you search before saving, or kept when you press Cancel.
+- Saving GMCM's keybinds page keeps picks you typed into `config.json` while the game was running.
 - The dropdowns start at the current season each time you open the page.
 - Krobus and Dwarf previews no longer show a strip of the next animation row.
 - An outfit whose pack gave it no id is shown but can't be ticked; it never applied.

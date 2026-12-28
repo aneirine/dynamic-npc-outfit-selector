@@ -7,9 +7,9 @@ namespace NpcOutfitSelector.Tests
 {
     internal static class LocalAssetIdTests
     {
-        // Captured from the released builds. Wrong guesses are frozen too: players have saved them.
         private static readonly string[] Npcs = { "Haley", "Elliott", "Abigail", "Alex", "Mister Qi", "Emily" };
 
+        // Captured from the released builds. Wrong guesses are frozen too: players have saved them.
         private static readonly (string File, string V101, string V11x)[] Golden =
         {
             ("Haley_Spring", "LocalAsset::Haley::Spring::Spring", "LocalAsset::Haley::Spring::Spring"),
