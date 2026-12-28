@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.GameData.Characters;
 using StardewValley.Locations;
@@ -42,7 +43,7 @@ namespace NpcOutfitSelector
         // configStore.Config is what the game gets. The menu edits a copy, which only save hands
         // back, so Cancel, a keybinds-page save, or a Data/Characters reload can't apply it.
         private ConfigStore configStore;
-        private ModConfig draft = new();
+        private ConfigDraft draft;
         private bool configRead;
         private LocalAssetCatalog localAssets;
         private bool otherModsHaveLoaded;
@@ -61,13 +62,11 @@ namespace NpcOutfitSelector
         // the page-open hook must then keep it rather than start over from the saved config.
         private bool keepDraftOnNextOpen;
 
-        // GMCM's Reset calls reset, then save; this lets that save back the file up first.
-        private bool resetPending;
-
         public override void Entry(IModHelper helper)
         {
             this.configStore = new ConfigStore(helper.Data, helper.DirectoryPath, this.Monitor);
 
+            this.draft = new ConfigDraft(this.configStore);
             this.rows = new PageRows(helper.Events);
             this.localAssets = new LocalAssetCatalog(helper.DirectoryPath);
 
@@ -302,6 +301,13 @@ namespace NpcOutfitSelector
                 return;
             }
 
+            // The shared keybinds page raises this too, but its Cancel tells us nothing.
+            if (fieldId == MenuHotkeyFieldId && value is KeybindList hotkey && this.IsOwnPageOpen() == true)
+            {
+                this.draft.Current.MenuHotkey = hotkey;
+                return;
+            }
+
             if (value is not string choice)
             {
                 return;
@@ -368,7 +374,7 @@ namespace NpcOutfitSelector
         {
             string any = AppearanceConstants.AnyOption;
 
-            Dictionary<string, string> byCategory = this.draft.GetEffectivePicks(npcName);
+            Dictionary<string, string> byCategory = this.draft.Current.GetEffectivePicks(npcName);
             if (byCategory.Count == 0
                 || !npcLocations.TryGetValue(npcName, out GameLocation location)
                 || location is null)
@@ -461,7 +467,7 @@ namespace NpcOutfitSelector
         private void StartDraft()
         {
             this.ReloadConfig();
-            this.draft = this.configStore.Config.Clone();
+            this.draft.Discard();
         }
 
         private void OnPageOpening()
@@ -603,31 +609,11 @@ namespace NpcOutfitSelector
             gmcm.Register(
                 mod: this.ModManifest,
                 // GMCM's "Default" button calls this then automatically calls save() right after.
-                reset: () =>
-                {
-                    this.draft = new ModConfig();
-                    this.resetPending = true;
-                },
+                reset: this.draft.ResetToDefaults,
                 save: () =>
                 {
-                    bool isReset = this.resetPending;
-                    this.resetPending = false;
-
-                    // GMCM's keybinds page saves every mod with a keybind, with our page closed.
-                    // Only the hotkey is edited there; the draft may hold picks from a visit that
-                    // ended in Cancel.
-                    ModConfig toSave;
-                    if (this.IsOwnPageOpen() != false)
-                    {
-                        toSave = this.draft.Clone();
-                    }
-                    else
-                    {
-                        toSave = this.configStore.Config.Clone();
-                        toSave.MenuHotkey = this.draft.MenuHotkey;
-                    }
-
-                    if (!this.configStore.Save(toSave, isReset))
+                    bool saved = this.IsOwnPageOpen() == false ? this.draft.SaveHotkeyOnly() : this.draft.Save();
+                    if (!saved)
                     {
                         return;
                     }
@@ -643,7 +629,7 @@ namespace NpcOutfitSelector
                     // Deliberately not just the current keys: "Default" empties the whole config
                     // before this runs, so the characters that need repainting are exactly the ones
                     // no longer listed here.
-                    this.npcsTouchedByConfig.UnionWith(toSave.SelectedOutfits.Keys);
+                    this.npcsTouchedByConfig.UnionWith(this.configStore.Config.SelectedOutfits.Keys);
                     foreach (string npcName in this.npcsTouchedByConfig)
                     {
                         Game1.getCharacterFromName(npcName)?.reloadSprite();
@@ -680,6 +666,7 @@ namespace NpcOutfitSelector
                 draw: this.DrawConfigNotice,
                 height: this.ConfigNoticeHeight,
                 beforeMenuOpened: this.OnPageOpening,
+                beforeMenuClosed: this.draft.Discard,
                 fieldId: ConfigNoticeFieldId
             );
 
@@ -687,8 +674,8 @@ namespace NpcOutfitSelector
                 mod: this.ModManifest,
                 name: () => "Open this menu",
                 tooltip: () => "Opens this page directly while playing. Clear it to disable the shortcut.",
-                getValue: () => this.draft.MenuHotkey,
-                setValue: value => this.draft.MenuHotkey = value,
+                getValue: () => this.draft.Current.MenuHotkey,
+                setValue: value => this.draft.Current.MenuHotkey = value,
                 fieldId: MenuHotkeyFieldId
             );
 
@@ -773,9 +760,9 @@ namespace NpcOutfitSelector
                 var resetButton = new MenuButton
                 {
                     Label = () => $"Reset {npcName}",
-                    IsEnabled = () => this.draft.HasAnyPick(npcName),
-                    OnClick = () => this.draft.ResetNpc(npcName),
-                    Note = () => this.configStore.Config.HasAnyPick(npcName) && !this.draft.HasAnyPick(npcName)
+                    IsEnabled = () => this.draft.Current.HasAnyPick(npcName),
+                    OnClick = () => this.draft.Current.ResetNpc(npcName),
+                    Note = () => this.configStore.Config.HasAnyPick(npcName) && !this.draft.Current.HasAnyPick(npcName)
                         ? "Cleared. Save to keep, Cancel to undo."
                         : null,
                     Sound = "trashcan",
@@ -851,11 +838,11 @@ namespace NpcOutfitSelector
                     this.Helper.GameContent, OutfitCards.FrameSizeOf(pair.Value), displayAppearances)
                 {
                     // Through FindSaved, so a 1.0.1-era custom PNG Id still ticks its card.
-                    GetPickedId = () => this.draft.GetOverride(npcName, CurrentCategory()) is string saved
+                    GetPickedId = () => this.draft.Current.GetOverride(npcName, CurrentCategory()) is string saved
                         ? LocalAssetScanner.FindSaved(displayAppearances, saved)?.Id ?? saved
                         : null,
-                    Pick = outfitId => this.draft.SetSelectedOutfitId(npcName, CurrentCategory(), outfitId),
-                    ClearPick = () => this.draft.ClearOverride(npcName, CurrentCategory()),
+                    Pick = outfitId => this.draft.Current.SetSelectedOutfitId(npcName, CurrentCategory(), outfitId),
+                    ClearPick = () => this.draft.Current.ClearOverride(npcName, CurrentCategory()),
                 };
 
                 gmcm.AddComplexOption(
