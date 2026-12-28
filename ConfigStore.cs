@@ -168,8 +168,8 @@ namespace NpcOutfitSelector
 
             // A plain serializer, so another mod's global Newtonsoft defaults can't reshape the
             // output. The hotkey is written as its string, as SMAPI's own converter does.
-            file["SelectedOutfits"] = JObject.FromObject(config.SelectedOutfits, new JsonSerializer());
-            file["MenuHotkey"] = config.MenuHotkey is null ? JValue.CreateNull() : new JValue(config.MenuHotkey.ToString());
+            SetField(file, nameof(ModConfig.SelectedOutfits), JObject.FromObject(config.SelectedOutfits, new JsonSerializer()));
+            SetField(file, nameof(ModConfig.MenuHotkey), config.MenuHotkey is null ? JValue.CreateNull() : new JValue(config.MenuHotkey.ToString()));
 
             try
             {
@@ -184,6 +184,20 @@ namespace NpcOutfitSelector
             this.Config = config;
             this.EmptyFileWarning = null;
             return true;
+        }
+
+        // SMAPI matches field names ignoring case, and the last match in the file wins.
+        private static void SetField(JObject file, string name, JToken value)
+        {
+            JProperty written = file.Properties().LastOrDefault(field => field.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (written is null)
+            {
+                file.Add(name, value);
+            }
+            else
+            {
+                written.Value = value;
+            }
         }
 
         // Something a Reset, or a file emptied by a cut-off write, would lose: a picked outfit or

@@ -34,6 +34,7 @@ namespace NpcOutfitSelector.Tests
             Drafts();
             ReadingNeverWrites();
             UnknownFieldsSurvive();
+            FieldNamesInAnotherCase();
             UnreadableFilesAreNeverReplaced();
             Backups();
             SettingsToKeep();
@@ -477,6 +478,34 @@ namespace NpcOutfitSelector.Tests
         }
 
         // A2: a failed read used to become an empty config that the next save wrote over the file.
+        private static void FieldNamesInAnotherCase()
+        {
+            Assert.Section("Hand-typed field names in another case are updated, not doubled");
+            using var folder = new TempFolder();
+            var data = new FakeDataHelper(folder.Path);
+            string path = data.FullPath(ConfigStore.FileName);
+
+            File.WriteAllText(path, "{ \"selectedoutfits\": { \"Haley\": { \"Spring\": \"a\" } }, \"menuhotkey\": \"F8\" }");
+            var store = new ConfigStore(data, folder.Path, new FakeMonitor());
+            store.Reload();
+            ModConfig edited = store.Config.Clone();
+            edited.SetSelectedOutfitId("Haley", "Spring", "b");
+            store.Save(edited);
+            Assert.Equal("fields in the file", string.Join(",", JObject.Parse(File.ReadAllText(path)).Properties().Select(p => p.Name)), "selectedoutfits,menuhotkey");
+            store.Reload();
+            Assert.Equal("the new pick", store.Config.GetOverride("Haley", "Spring"), "b");
+            Assert.Equal("the hotkey", store.Config.MenuHotkey.ToString(), "F8");
+
+            File.WriteAllText(path, "{ \"SelectedOutfits\": { \"Haley\": { \"Spring\": \"a\" } }, \"selectedoutfits\": { \"Haley\": { \"Spring\": \"b\" } } }");
+            store.Reload();
+            Assert.Equal("with both, the last one counts", store.Config.GetOverride("Haley", "Spring"), "b");
+            edited = store.Config.Clone();
+            edited.SetSelectedOutfitId("Haley", "Spring", "c");
+            store.Save(edited);
+            store.Reload();
+            Assert.Equal("and is the one a save updates", store.Config.GetOverride("Haley", "Spring"), "c");
+        }
+
         private static void UnreadableFilesAreNeverReplaced()
         {
             Assert.Section("A file that can't be read is never replaced");
