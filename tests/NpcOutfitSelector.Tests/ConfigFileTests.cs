@@ -478,6 +478,22 @@ namespace NpcOutfitSelector.Tests
             store.Save(edited);
             store.Reload();
             Assert.Equal("and is the one a save updates", store.Config.GetOverride("Haley", "Spring"), "c");
+
+            foreach (string written in new[]
+            {
+                "{ \"SelectedOutfits\": {}, \"selectedoutfits\": { \"Haley\": { \"Spring\": \"a\" } } }",
+                "{ \"MenuHotkey\": \"F9\", \"menuhotkey\": \"F8\" }",
+            })
+            {
+                using var doubled = new TempFolder();
+                var doubledData = new FakeDataHelper(doubled.Path);
+                File.WriteAllText(doubledData.FullPath(ConfigStore.FileName), written);
+                var fresh = new ConfigStore(doubledData, doubled.Path, new FakeMonitor());
+                fresh.Reload();
+                fresh.Save(new ModConfig(), isReset: true);
+                Assert.Equal("a doubled field still earns a backup", File.ReadAllText(doubledData.FullPath(ConfigStore.BackupFileName)), written);
+                Assert.Equal("and a reset one", File.ReadAllText(doubledData.FullPath(ConfigStore.ResetBackupFileName)), written);
+            }
         }
 
         private static void UnreadableFilesAreNeverReplaced()

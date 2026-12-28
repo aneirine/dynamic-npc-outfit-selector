@@ -181,10 +181,13 @@ namespace NpcOutfitSelector
             this.npcsPickedThisSession.UnionWith(config.SelectedOutfits.Keys);
         }
 
+        private static IEnumerable<JProperty> FieldsNamed(JObject file, string name) =>
+            file.Properties().Where(field => field.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
         // SMAPI matches field names ignoring case, and the last match in the file wins.
         private static void SetField(JObject file, string name, JToken value)
         {
-            JProperty written = file.Properties().LastOrDefault(field => field.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            JProperty written = FieldsNamed(file, name).LastOrDefault();
             if (written is null)
             {
                 file.Add(name, value);
@@ -195,39 +198,22 @@ namespace NpcOutfitSelector
             }
         }
 
-        internal static bool HasSettingsToKeep(JObject file)
-        {
-            if (file is null)
-            {
-                return false;
-            }
+        internal static bool HasSettingsToKeep(JObject file) =>
+            file is not null
+            && (FieldsNamed(file, nameof(ModConfig.SelectedOutfits)).Any(field => HasPicks(field.Value))
+                || FieldsNamed(file, nameof(ModConfig.MenuHotkey)).Any(field => IsCustomHotkey(field.Value)));
 
-            JToken outfits = file.GetValue(nameof(ModConfig.SelectedOutfits), StringComparison.OrdinalIgnoreCase);
-            bool hasPicks = outfits switch
-            {
-                null => false,
-                JObject npcs => npcs.Properties().Any(npc => npc.Value is JObject slots
+        private static bool HasPicks(JToken outfits) =>
+            outfits is JObject npcs
+                ? npcs.Properties().Any(npc => npc.Value is JObject slots
                     ? slots.Properties().Any(slot => slot.Value.Type != JTokenType.Null)
-                    : npc.Value.Type != JTokenType.Null),
-                _ => outfits.Type != JTokenType.Null,
-            };
-            return hasPicks || HasCustomHotkey(file);
-        }
+                    : npc.Value.Type != JTokenType.Null)
+                : outfits.Type != JTokenType.Null;
 
-        private static bool HasCustomHotkey(JObject file)
-        {
-            JToken hotkey = file.GetValue(nameof(ModConfig.MenuHotkey), StringComparison.OrdinalIgnoreCase);
-            if (hotkey is null)
-            {
-                return false;
-            }
-            if (hotkey.Type != JTokenType.String)
-            {
-                return true;
-            }
-            return !KeybindList.TryParse((string)hotkey, out KeybindList parsed, out _)
-                || parsed.ToString() != new ModConfig().MenuHotkey.ToString();
-        }
+        private static bool IsCustomHotkey(JToken hotkey) =>
+            hotkey.Type != JTokenType.String
+            || !KeybindList.TryParse((string)hotkey, out KeybindList parsed, out _)
+            || parsed.ToString() != new ModConfig().MenuHotkey.ToString();
 
         private void RefreshRestoreHint()
         {
