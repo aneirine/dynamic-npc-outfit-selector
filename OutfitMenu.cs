@@ -42,6 +42,7 @@ namespace NpcOutfitSelector
         private List<NpcOutfits> npcsOnPage = new();
         private string[] categories = AppearanceConstants.Seasons;
         private string searchQuery = "";
+        private int searchingScreenId;
         private bool isReopening;
 
         public OutfitMenu(IModHelper helper, IManifest manifest, IMonitor monitor, ConfigStore configStore, OutfitCatalog catalog)
@@ -111,12 +112,18 @@ namespace NpcOutfitSelector
         // GMCM can't change an open page, and reopening it while it handles input crashes the game.
         private void ApplySearchNextTick()
         {
+            this.searchingScreenId = Context.ScreenId;
             this.helper.Events.GameLoop.UpdateTicked -= this.ApplySearch;
             this.helper.Events.GameLoop.UpdateTicked += this.ApplySearch;
         }
 
         private void ApplySearch(object sender, UpdateTickedEventArgs e)
         {
+            if (Context.ScreenId != this.searchingScreenId)
+            {
+                return;
+            }
+
             this.helper.Events.GameLoop.UpdateTicked -= this.ApplySearch;
             this.Register();
             this.isReopening = true;
