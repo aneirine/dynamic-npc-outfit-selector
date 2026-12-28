@@ -1,129 +1,67 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Menus;
 
 namespace NpcOutfitSelector
 {
-    // A clickable button on the mod's page ("Clear search", "Reset <NPC>"). GMCM has no button
-    // primitive, so this is drawn into an AddComplexOption slot and hit-tested against our own
-    // cursor reading — the same approach AppearancePreviewGrid already uses for its outfit cards.
-    internal sealed class MenuButton : IDisposable
+    internal sealed class MenuButton : IPageRow
     {
-        private const int MinButtonWidth = 180;
-        private const int ButtonHeight = 48;
+        private const int MinWidth = 180;
         private const int LabelPadding = 24;
         private const int NoteGap = 16;
 
-        private static readonly Rectangle ButtonFrameSource = new(432, 439, 9, 9);
+        private static readonly Rectangle FrameSource = new(432, 439, 9, 9);
 
-        private readonly IModHelper helper;
-        private readonly Func<string> label;
-        private readonly Func<bool> isEnabled;
-        private readonly Action onClick;
-        private readonly Func<string> note;
-        private readonly string sound;
+        public int Height => 48;
 
-        // The game test driver reads these two by name; keep them.
-        private Rectangle lastBounds;
+        public Func<string> Label { get; init; }
 
-        // GMCM only calls Draw() for rows scrolled into view; without this a scrolled-away button
-        // keeps stale bounds and could swallow a click meant for something else.
-        private bool isVisibleThisFrame;
+        public Func<bool> IsEnabled { get; init; }
 
-        public int Height => ButtonHeight;
+        public Action OnClick { get; init; }
 
-        // note: grey text drawn right of the button, or null for none.
-        public MenuButton(IModHelper helper, Func<string> label, Func<bool> isEnabled, Action onClick, Func<string> note = null, string sound = "drumkit6")
+        public Func<string> Note { get; init; } = () => null;
+
+        public string Sound { get; init; } = "drumkit6";
+
+        public void Draw(SpriteBatch spriteBatch, Point topLeft)
         {
-            this.helper = helper;
-            this.label = label;
-            this.isEnabled = isEnabled;
-            this.onClick = onClick;
-            this.note = note;
-            this.sound = sound;
-            this.helper.Events.Input.ButtonPressed += this.OnButtonPressed;
-            this.helper.Events.Display.Rendering += this.OnRendering;
-        }
-
-        public void Dispose()
-        {
-            this.helper.Events.Input.ButtonPressed -= this.OnButtonPressed;
-            this.helper.Events.Display.Rendering -= this.OnRendering;
-        }
-
-        private void OnRendering(object sender, RenderingEventArgs e)
-        {
-            this.isVisibleThisFrame = false;
-        }
-
-        public void Draw(SpriteBatch spriteBatch, Vector2 pos)
-        {
-            this.isVisibleThisFrame = true;
-
-            // GMCM passes pos.X as the row's horizontal midpoint, which is also the centered
-            // panel's centre — rebuild its left edge so the button lines up with the options above.
-            int panelWidth = Math.Min(1200, Game1.uiViewport.Width - 200);
-            int x = (int)pos.X - (panelWidth / 2);
-
-            string text = this.label();
-            Vector2 labelSize = Game1.smallFont.MeasureString(text);
-            int width = Math.Max(MinButtonWidth, (int)labelSize.X + (2 * LabelPadding));
-            this.lastBounds = new Rectangle(x, (int)pos.Y, width, ButtonHeight);
-
-            // Dimmed when there's nothing to do, so it reads as unavailable rather than broken.
-            bool enabled = this.isEnabled();
+            Rectangle bounds = this.BoundsAt(topLeft);
+            float opacity = this.IsEnabled() ? 1f : 0.5f;
             IClickableMenu.drawTextureBox(
-                spriteBatch,
-                Game1.mouseCursors,
-                ButtonFrameSource,
-                this.lastBounds.X,
-                this.lastBounds.Y,
-                this.lastBounds.Width,
-                this.lastBounds.Height,
-                enabled ? Color.White : Color.White * 0.5f,
-                4f,
-                drawShadow: false);
+                spriteBatch, Game1.mouseCursors, FrameSource, bounds.X, bounds.Y, bounds.Width, bounds.Height,
+                Color.White * opacity, 4f, drawShadow: false);
 
-            spriteBatch.DrawString(
-                Game1.smallFont,
-                text,
-                new Vector2(
-                    this.lastBounds.X + ((width - labelSize.X) / 2f),
-                    this.lastBounds.Y + ((ButtonHeight - labelSize.Y) / 2f)),
-                Game1.textColor * (enabled ? 1f : 0.5f));
-
-            string noteText = this.note?.Invoke();
-            if (!string.IsNullOrEmpty(noteText))
+            string label = this.Label();
+            float labelX = bounds.X + ((bounds.Width - Game1.smallFont.MeasureString(label).X) / 2f);
+            this.DrawText(spriteBatch, label, labelX, bounds.Y, opacity);
+            if (this.Note() is string note)
             {
-                Vector2 noteSize = Game1.smallFont.MeasureString(noteText);
-                spriteBatch.DrawString(
-                    Game1.smallFont,
-                    noteText,
-                    new Vector2(this.lastBounds.Right + NoteGap, this.lastBounds.Y + ((ButtonHeight - noteSize.Y) / 2f)),
-                    Game1.textColor * 0.75f);
+                this.DrawText(spriteBatch, note, bounds.Right + NoteGap, bounds.Y, 0.75f);
             }
         }
 
-        private void OnButtonPressed(object sender, ButtonPressedEventArgs e)
+        public void Click(Point cursor, Point topLeft)
         {
-            if (e.Button != SButton.MouseLeft || !this.isVisibleThisFrame || !this.isEnabled())
+            if (this.IsEnabled() && this.BoundsAt(topLeft).Contains(cursor))
             {
-                return;
+                Game1.playSound(this.Sound);
+                this.OnClick();
             }
+        }
 
-            // Not e.Cursor.GetScaledScreenPixels(): ButtonPressed fires outside UI mode, so that
-            // returns zoom-space coords and misses whenever zoom and UI scale differ.
-            if (!this.lastBounds.Contains(AppearancePreviewGrid.GetUiCursor()))
-            {
-                return;
-            }
+        private Rectangle BoundsAt(Point topLeft)
+        {
+            int labelWidth = (int)Game1.smallFont.MeasureString(this.Label()).X;
+            return new Rectangle(topLeft.X, topLeft.Y, Math.Max(MinWidth, labelWidth + (2 * LabelPadding)), this.Height);
+        }
 
-            Game1.playSound(this.sound);
-            this.onClick();
+        private void DrawText(SpriteBatch spriteBatch, string text, float x, int top, float opacity)
+        {
+            float y = top + ((this.Height - Game1.smallFont.MeasureString(text).Y) / 2f);
+            spriteBatch.DrawString(Game1.smallFont, text, new Vector2(x, y), Game1.textColor * opacity);
         }
     }
 }

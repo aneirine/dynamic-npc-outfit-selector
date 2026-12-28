@@ -33,9 +33,7 @@ namespace NpcOutfitSelector
         private readonly Dictionary<string, string> selectedWeatherByNpc = new();
         private readonly Dictionary<string, string> selectedLocationByNpc = new();
 
-        private readonly List<AppearancePreviewGrid> activeGrids = new();
-        private readonly Dictionary<string, MenuButton> resetButtons = new();
-        private MenuButton searchClearButton;
+        private PageRows rows;
 
         // Every NPC this session has ever had an override for, kept because a save that *removes*
         // overrides still has to repaint the characters those overrides used to apply to. Reloading
@@ -70,6 +68,7 @@ namespace NpcOutfitSelector
         {
             this.configStore = new ConfigStore(helper.Data, helper.DirectoryPath, this.Monitor);
 
+            this.rows = new PageRows(helper.Events);
             this.localAssets = new LocalAssetCatalog(helper.DirectoryPath);
 
             helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
@@ -493,14 +492,11 @@ namespace NpcOutfitSelector
             string text = this.ConfigNoticeText();
             if (text is not null)
             {
-                // GMCM passes the row's midpoint, which is the panel's center; see AppearancePreviewGrid.Draw.
-                spriteBatch.DrawString(Game1.smallFont, WrapToPanel(text), new Vector2(pos.X - (PanelWidth() / 2f), pos.Y), Color.Red);
+                spriteBatch.DrawString(Game1.smallFont, WrapToPanel(text), PageRows.TopLeftOf(pos).ToVector2(), Color.Red);
             }
         }
 
-        private static string WrapToPanel(string text) => Game1.parseText(text, Game1.smallFont, PanelWidth());
-
-        private static int PanelWidth() => Math.Min(1200, Game1.uiViewport.Width - 200);
+        private static string WrapToPanel(string text) => Game1.parseText(text, Game1.smallFont, PageRows.PanelWidth);
 
         private Dictionary<string, CharacterData> LoadCharacters()
         {
@@ -594,21 +590,6 @@ namespace NpcOutfitSelector
                 this.Monitor.Log("Generic Mod Config Menu not installed; nothing to show.", LogLevel.Info);
                 return;
             }
-
-            foreach (AppearancePreviewGrid grid in this.activeGrids)
-            {
-                grid.Dispose();
-            }
-            this.activeGrids.Clear();
-
-            foreach (MenuButton button in this.resetButtons.Values)
-            {
-                button.Dispose();
-            }
-            this.resetButtons.Clear();
-
-            this.searchClearButton?.Dispose();
-            this.searchClearButton = null;
 
             // Rebuilds for search keep the draft: a rebuild isn't a new visit, so unsaved picks stay.
             if (!keepDraft)
@@ -721,21 +702,22 @@ namespace NpcOutfitSelector
                 fieldId: SearchQueryFieldId
             );
 
-            this.searchClearButton = new MenuButton(
-                this.Helper,
-                label: () => "Clear search",
-                isEnabled: () => !string.IsNullOrWhiteSpace(this.searchQuery),
-                onClick: () =>
+            var searchClearButton = new MenuButton
+            {
+                Label = () => "Clear search",
+                IsEnabled = () => !string.IsNullOrWhiteSpace(this.searchQuery),
+                OnClick = () =>
                 {
                     this.searchQuery = "";
                     this.ScheduleSearchApply();
-                });
+                },
+            };
 
             gmcm.AddComplexOption(
                 mod: this.ModManifest,
                 name: () => "",
-                draw: this.searchClearButton.Draw,
-                height: () => this.searchClearButton.Height,
+                draw: (spriteBatch, position) => this.rows.Draw(searchClearButton, spriteBatch, position),
+                height: () => searchClearButton.Height,
                 fieldId: SearchClearFieldId
             );
 
@@ -788,21 +770,21 @@ namespace NpcOutfitSelector
                 gmcm.AddSectionTitle(this.ModManifest, () => npcName);
 
                 // Edits the draft like a grid click: Save writes it, Cancel throws it away.
-                var resetButton = new MenuButton(
-                    this.Helper,
-                    label: () => $"Reset {npcName}",
-                    isEnabled: () => this.draft.HasAnyPick(npcName),
-                    onClick: () => this.draft.ResetNpc(npcName),
-                    note: () => this.configStore.Config.HasAnyPick(npcName) && !this.draft.HasAnyPick(npcName)
+                var resetButton = new MenuButton
+                {
+                    Label = () => $"Reset {npcName}",
+                    IsEnabled = () => this.draft.HasAnyPick(npcName),
+                    OnClick = () => this.draft.ResetNpc(npcName),
+                    Note = () => this.configStore.Config.HasAnyPick(npcName) && !this.draft.HasAnyPick(npcName)
                         ? "Cleared. Save to keep, Cancel to undo."
                         : null,
-                    sound: "trashcan");
-                this.resetButtons[npcName] = resetButton;
+                    Sound = "trashcan",
+                };
 
                 gmcm.AddComplexOption(
                     mod: this.ModManifest,
                     name: () => "",
-                    draw: resetButton.Draw,
+                    draw: (spriteBatch, position) => this.rows.Draw(resetButton, spriteBatch, position),
                     tooltip: () => $"Removes every outfit picked for {npcName}, in every condition, so the game "
                         + "(or the packs you have installed) decides again. Other characters aren't touched. "
                         + "Nothing changes until you press Save.",
@@ -861,29 +843,25 @@ namespace NpcOutfitSelector
                     fieldId: $"{LocationFieldIdPrefix}{npcName}"
                 );
 
+                string CurrentCategory() => CategoryKey.Compose(
+                    this.selectedCategoryByNpc[npcName],
+                    this.selectedWeatherByNpc[npcName],
+                    this.selectedLocationByNpc[npcName]);
                 var previewGrid = new AppearancePreviewGrid(
-                    this.Helper,
-                    npcName,
-                    displayAppearances,
-                    getCurrentCategory: () => CategoryKey.Compose(
-                        this.selectedCategoryByNpc[npcName],
-                        this.selectedWeatherByNpc[npcName],
-                        this.selectedLocationByNpc[npcName]),
+                    this.Helper.GameContent, OutfitCards.FrameSizeOf(pair.Value), displayAppearances)
+                {
                     // Through FindSaved, so a 1.0.1-era custom PNG Id still ticks its card.
-                    getSelectedOutfitId: category =>
-                    {
-                        string saved = this.draft.GetSelectedOutfitId(npcName, category, GetNaturalOutfitId(displayAppearances, category));
-                        return LocalAssetScanner.FindSaved(displayAppearances, saved)?.Id ?? saved;
-                    },
-                    setSelectedOutfitId: (category, outfitId) => this.draft.SetSelectedOutfitId(npcName, category, outfitId),
-                    hasOverride: category => this.draft.HasOverride(npcName, category),
-                    clearOverride: category => this.draft.ClearOverride(npcName, category));
-                this.activeGrids.Add(previewGrid);
+                    GetPickedId = () => this.draft.GetOverride(npcName, CurrentCategory()) is string saved
+                        ? LocalAssetScanner.FindSaved(displayAppearances, saved)?.Id ?? saved
+                        : null,
+                    Pick = outfitId => this.draft.SetSelectedOutfitId(npcName, CurrentCategory(), outfitId),
+                    ClearPick = () => this.draft.ClearOverride(npcName, CurrentCategory()),
+                };
 
                 gmcm.AddComplexOption(
                     mod: this.ModManifest,
                     name: () => "",
-                    draw: previewGrid.Draw,
+                    draw: (spriteBatch, position) => this.rows.Draw(previewGrid, spriteBatch, position),
                     height: () => previewGrid.Height,
                     fieldId: $"AppearanceGrid_{npcName}"
                 );

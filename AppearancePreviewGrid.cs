@@ -1,342 +1,149 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.GameData.Characters;
 using StardewValley.Menus;
 
 namespace NpcOutfitSelector
 {
-    internal sealed class AppearancePreviewGrid : IDisposable
+    internal sealed class AppearancePreviewGrid : IPageRow
     {
-        private const int FrameWidth = 16;
-        private const int FrameHeight = 32;
-        private const int Scale = 4;
-        private const int CellWidth = FrameWidth * Scale; // 64
-        private const int CellHeight = FrameHeight * Scale; // 128
-        private const int ColumnsPerRow = 6;
         private const int TicksPerFrame = 8;
-        private const int RadioButtonSize = 36;
-        private const int RadioButtonGap = 10;
+        private const int MaxWalkFrames = 4;
 
-        private sealed class Cell
+        private readonly IGameContentHelper content;
+        private readonly Point frameSize;
+        private readonly List<OutfitCard> cards;
+        private readonly Dictionary<OutfitCard, Texture2D> textures = new();
+
+        public AppearancePreviewGrid(IGameContentHelper content, Point frameSize, IEnumerable<CharacterAppearanceData> outfits)
         {
-            public bool IsClearCell;
-            public string Id;
-            public string Season;
-            public string SpritePath;
-            public Rectangle Bounds;
-            public Texture2D Texture;
-            public bool TextureFailed;
-            public int WalkFrameCount;
-            public int HoverProgress;
+            this.content = content;
+            this.frameSize = frameSize;
+            this.cards = OutfitCards.LayOut(outfits);
+            this.Height = OutfitCards.HeightOf(this.cards);
         }
-
-        private readonly IModHelper helper;
-        private readonly string npcName;
-        private readonly List<Cell> cells = new();
-        private readonly int verticalStep;
-
-        // Reused by the click handler so hit-testing matches exactly what Draw() last rendered.
-        private float lastDrawX;
-        private float lastDrawY;
-
-        // GMCM only calls Draw() for rows scrolled into view; without this, a scrolled-away grid
-        // keeps stale lastDrawX/Y and could catch a click meant for a different NPC.
-        private bool isVisibleThisFrame;
-
-        private readonly Func<string> getCurrentCategory;
-        private readonly Func<string, string> getSelectedOutfitId;
-        private readonly Action<string, string> setSelectedOutfitId;
-        private readonly Func<string, bool> hasOverride;
-        private readonly Action<string> clearOverride;
 
         public int Height { get; }
 
-        public AppearancePreviewGrid(
-            IModHelper helper,
-            string npcName,
-            List<CharacterAppearanceData> appearances,
-            Func<string> getCurrentCategory,
-            Func<string, string> getSelectedOutfitId,
-            Action<string, string> setSelectedOutfitId,
-            Func<string, bool> hasOverride,
-            Action<string> clearOverride)
+        public Func<string> GetPickedId { get; init; }
+
+        public Action<string> Pick { get; init; }
+
+        public Action ClearPick { get; init; }
+
+        public void Draw(SpriteBatch spriteBatch, Point topLeft)
         {
-            this.helper = helper;
-            this.npcName = npcName;
-            this.getCurrentCategory = getCurrentCategory;
-            this.getSelectedOutfitId = getSelectedOutfitId;
-            this.setSelectedOutfitId = setSelectedOutfitId;
-            this.hasOverride = hasOverride;
-            this.clearOverride = clearOverride;
-            this.helper.Events.Input.ButtonPressed += this.OnButtonPressed;
-            this.helper.Events.Display.Rendering += this.OnRendering;
+            Point cursor = PageRows.UiCursor;
+            string pickedId = this.GetPickedId();
+            OutfitCard hovered = null;
 
-            this.verticalStep = CellHeight + RadioButtonGap + RadioButtonSize;
-
-            // Leading "clear" cell — checking it removes any saved override for the current
-            // category, reverting to whatever the game would naturally pick.
-            this.cells.Add(new Cell
+            foreach (OutfitCard card in this.cards)
             {
-                IsClearCell = true,
-                Bounds = new Rectangle(0, 0, CellWidth, CellHeight),
-            });
-
-            int index = 1;
-            foreach (CharacterAppearanceData app in appearances)
-            {
-                if (string.IsNullOrWhiteSpace(app.Sprite))
-                {
-                    continue;
-                }
-
-                int col = index % ColumnsPerRow;
-                int row = index / ColumnsPerRow;
-
-                this.cells.Add(new Cell
-                {
-                    Id = string.IsNullOrWhiteSpace(app.Id) ? "(no id)" : app.Id,
-                    Season = app.Season?.ToString() ?? "any season",
-                    SpritePath = app.Sprite,
-                    Bounds = new Rectangle(col * CellWidth, row * this.verticalStep, CellWidth, CellHeight),
-                });
-                index++;
-            }
-
-            int rows = (int)Math.Ceiling(this.cells.Count / (float)ColumnsPerRow);
-            this.Height = rows * this.verticalStep;
-        }
-
-        public void Dispose()
-        {
-            this.helper.Events.Input.ButtonPressed -= this.OnButtonPressed;
-            this.helper.Events.Display.Rendering -= this.OnRendering;
-        }
-
-        private void OnRendering(object sender, RenderingEventArgs e)
-        {
-            this.isVisibleThisFrame = false;
-        }
-
-        public void Draw(SpriteBatch spriteBatch, Vector2 pos)
-        {
-            this.isVisibleThisFrame = true;
-
-            // GMCM passes pos.X as the row's horizontal midpoint, which is also the centered panel's
-            // center — rebuild its left edge so the grid hugs that instead of drawing from the midpoint.
-            int panelWidth = Math.Min(1200, Game1.uiViewport.Width - 200);
-            float anchorX = pos.X - (panelWidth / 2f);
-
-            this.lastDrawX = anchorX;
-            this.lastDrawY = pos.Y;
-
-            Point cursor = GetUiCursor();
-
-            string currentCategory = this.getCurrentCategory();
-            string selectedOutfitId = this.getSelectedOutfitId(currentCategory);
-            bool categoryHasOverride = this.hasOverride(currentCategory);
-
-            string hoveredTooltip = null;
-
-            foreach (Cell cell in this.cells)
-            {
-                Rectangle screenBounds = new(
-                    (int)anchorX + cell.Bounds.X,
-                    (int)pos.Y + cell.Bounds.Y,
-                    cell.Bounds.Width,
-                    cell.Bounds.Height);
-
-                bool isHovered = screenBounds.Contains(cursor);
-
-                if (cell.IsClearCell)
-                {
-                    spriteBatch.Draw(
-                        Game1.staminaRect,
-                        screenBounds,
-                        null,
-                        Color.White * 0.25f);
-
-                    Rectangle clearRadioBounds = this.GetRadioButtonBounds(screenBounds);
-                    Rectangle clearRadioSourceRect = !categoryHasOverride
-                        ? OptionsCheckbox.sourceRectChecked
-                        : OptionsCheckbox.sourceRectUnchecked;
-
-                    spriteBatch.Draw(
-                        Game1.mouseCursors,
-                        new Vector2(clearRadioBounds.X, clearRadioBounds.Y),
-                        clearRadioSourceRect,
-                        Color.White,
-                        0f,
-                        Vector2.Zero,
-                        Scale,
-                        SpriteEffects.None,
-                        0.86f);
-
-                    if (isHovered)
-                    {
-                        hoveredTooltip = "No override\n(use the game's own choice)";
-                    }
-
-                    continue;
-                }
-
-                if (cell.Texture is null && !cell.TextureFailed)
-                {
-                    this.TryLoadTexture(cell);
-                }
-
-                if (cell.Texture is not null)
-                {
-                    int frame = 0;
-                    if (isHovered && cell.WalkFrameCount > 1)
-                    {
-                        cell.HoverProgress++;
-                        frame = (cell.HoverProgress / TicksPerFrame) % cell.WalkFrameCount;
-                    }
-                    else
-                    {
-                        cell.HoverProgress = 0;
-                    }
-
-                    Rectangle npcSourceRect = new(frame * FrameWidth, 0, FrameWidth, FrameHeight);
-
-                    spriteBatch.Draw(
-                        cell.Texture,
-                        new Vector2(screenBounds.X, screenBounds.Y),
-                        npcSourceRect,
-                        Color.White,
-                        0f,
-                        Vector2.Zero,
-                        Scale,
-                        SpriteEffects.None,
-                        1f);
-
-                    Rectangle radioBounds = this.GetRadioButtonBounds(screenBounds);
-                    // Only highlight when there's an actual saved override — otherwise
-                    // selectedOutfitId is just the natural fallback, and the clear cell is checked.
-                    bool isSelected = categoryHasOverride && cell.Id == selectedOutfitId;
-                    Rectangle radioSourceRect = isSelected
-                        ? OptionsCheckbox.sourceRectChecked
-                        : OptionsCheckbox.sourceRectUnchecked;
-
-                    spriteBatch.Draw(
-                        Game1.mouseCursors,
-                        new Vector2(radioBounds.X, radioBounds.Y),
-                        radioSourceRect,
-                        Color.White,
-                        0f,
-                        Vector2.Zero,
-                        Scale,
-                        SpriteEffects.None,
-                        0.86f);
-                }
-
+                Rectangle preview = At(card.Preview, topLeft);
+                bool isHovered = preview.Contains(cursor);
                 if (isHovered)
                 {
-                    hoveredTooltip = $"{cell.Id}\n{cell.Season}";
+                    hovered = card;
                 }
-            }
 
-            if (hoveredTooltip is not null)
-            {
-                IClickableMenu.drawToolTip(spriteBatch, hoveredTooltip, null, null);
-            }
-        }
-
-        // GMCM draws in UI space; read the cursor there regardless of whether the caller is
-        // currently in UI mode, so hover and click always agree.
-        internal static Point GetUiCursor()
-        {
-            return new Point(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true));
-        }
-
-        private Rectangle GetRadioButtonBounds(Rectangle cellScreenBounds)
-        {
-            int x = cellScreenBounds.X + (cellScreenBounds.Width / 2) - (RadioButtonSize / 2);
-            int y = cellScreenBounds.Y + cellScreenBounds.Height + RadioButtonGap;
-            return new Rectangle(x, y, RadioButtonSize, RadioButtonSize);
-        }
-
-        private void TryLoadTexture(Cell cell)
-        {
-            try
-            {
-                Texture2D texture = this.helper.GameContent.Load<Texture2D>(cell.SpritePath);
-                if (texture.Width < FrameWidth || texture.Height < FrameHeight || texture.Width % FrameWidth != 0)
+                if (card.IsNoOverride)
                 {
-                    cell.TextureFailed = true;
-                    return;
+                    spriteBatch.Draw(Game1.staminaRect, preview, Color.White * 0.25f);
+                }
+                else if (this.TextureOf(card) is Texture2D texture)
+                {
+                    this.DrawPreview(spriteBatch, texture, preview, isHovered);
                 }
 
-                cell.Texture = texture;
-                cell.WalkFrameCount = Math.Min(4, texture.Width / FrameWidth);
+                if (this.IsClickable(card))
+                {
+                    DrawRadioButton(spriteBatch, At(card.RadioButton, topLeft), isChecked: card.Outfit?.Id == pickedId);
+                }
             }
-            catch
+
+            if (hovered is not null)
             {
-                cell.TextureFailed = true;
+                IClickableMenu.drawToolTip(spriteBatch, TooltipFor(hovered), null, null);
             }
         }
 
-        private void OnButtonPressed(object sender, ButtonPressedEventArgs e)
+        public void Click(Point cursor, Point topLeft)
         {
-            if (e.Button != SButton.MouseLeft || !this.isVisibleThisFrame)
+            OutfitCard clicked = this.cards.FirstOrDefault(
+                card => At(card.RadioButton, topLeft).Contains(cursor) && this.IsClickable(card));
+            if (clicked is null || clicked.Outfit?.Id == this.GetPickedId())
             {
                 return;
             }
 
-            // Not e.Cursor.GetScaledScreenPixels(): ButtonPressed fires outside UI mode, so that
-            // returns zoom-space coords and misses whenever zoom and UI scale differ.
-            Point mouse = GetUiCursor();
-
-            string currentCategory = this.getCurrentCategory();
-            string selectedOutfitId = this.getSelectedOutfitId(currentCategory);
-            bool categoryHasOverride = this.hasOverride(currentCategory);
-
-            foreach (Cell cell in this.cells)
+            Game1.playSound("drumkit6");
+            if (clicked.IsNoOverride)
             {
-                if (cell.TextureFailed)
-                {
-                    continue;
-                }
+                this.ClearPick();
+            }
+            else
+            {
+                this.Pick(clicked.Outfit.Id);
+            }
+        }
 
-                Rectangle screenBounds = new(
-                    (int)this.lastDrawX + cell.Bounds.X,
-                    (int)this.lastDrawY + cell.Bounds.Y,
-                    cell.Bounds.Width,
-                    cell.Bounds.Height);
+        private static Rectangle At(Rectangle bounds, Point topLeft) =>
+            new(topLeft.X + bounds.X, topLeft.Y + bounds.Y, bounds.Width, bounds.Height);
 
-                Rectangle radioBounds = this.GetRadioButtonBounds(screenBounds);
+        private static void DrawRadioButton(SpriteBatch spriteBatch, Rectangle bounds, bool isChecked) =>
+            spriteBatch.Draw(
+                Game1.mouseCursors, bounds, isChecked ? OptionsCheckbox.sourceRectChecked : OptionsCheckbox.sourceRectUnchecked, Color.White);
 
-                if (!radioBounds.Contains(mouse))
-                {
-                    continue;
-                }
+        private static string TooltipFor(OutfitCard card)
+        {
+            if (card.IsNoOverride)
+            {
+                return "No override\n(use the game's own choice)";
+            }
+            string id = card.IsSelectable ? card.Outfit.Id : "(no id, can't be picked)";
+            return $"{id}\n{card.Outfit.Season?.ToString() ?? "any season"}";
+        }
 
-                if (cell.IsClearCell)
-                {
-                    if (categoryHasOverride)
-                    {
-                        Game1.playSound("drumkit6");
-                        this.clearOverride(currentCategory);
-                    }
-                    break;
-                }
+        private bool IsClickable(OutfitCard card) =>
+            card.IsNoOverride || (card.IsSelectable && this.TextureOf(card) is not null);
 
-                // Not just "!= selectedOutfitId": that falls back to the natural pick when there's
-                // no override, which can equal this cell's Id (e.g. an NPC with only the synthetic
-                // "Default" entry) and would make clicking it a no-op. What matters is whether this
-                // exact override is already saved.
-                bool isAlreadyThisOverride = categoryHasOverride && cell.Id == selectedOutfitId;
-                if (!isAlreadyThisOverride)
-                {
-                    Game1.playSound("drumkit6");
-                    this.setSelectedOutfitId(currentCategory, cell.Id);
-                    break;
-                }
+        private void DrawPreview(SpriteBatch spriteBatch, Texture2D texture, Rectangle preview, bool isWalking)
+        {
+            int walkFrames = Math.Min(MaxWalkFrames, texture.Width / this.frameSize.X);
+            int frame = isWalking ? Game1.ticks / TicksPerFrame % walkFrames : 0;
+            float scale = OutfitCards.ScaleFor(this.frameSize);
+            spriteBatch.Draw(
+                texture,
+                new Vector2(preview.X, preview.Bottom - (this.frameSize.Y * scale)),
+                new Rectangle(frame * this.frameSize.X, 0, this.frameSize.X, this.frameSize.Y),
+                Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
+        }
+
+        private Texture2D TextureOf(OutfitCard card)
+        {
+            if (!this.textures.TryGetValue(card, out Texture2D texture))
+            {
+                this.textures[card] = texture = this.LoadTexture(card.Outfit.Sprite);
+            }
+            return texture;
+        }
+
+        private Texture2D LoadTexture(string assetName)
+        {
+            try
+            {
+                Texture2D texture = this.content.Load<Texture2D>(assetName);
+                bool fits = texture.Width >= this.frameSize.X && texture.Height >= this.frameSize.Y && texture.Width % this.frameSize.X == 0;
+                return fits ? texture : null;
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
     }

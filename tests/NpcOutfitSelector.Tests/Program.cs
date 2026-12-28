@@ -54,6 +54,7 @@ namespace NpcOutfitSelector.Tests
             LocalAssetIdTests.Run();
             ForcedEntryTests.Run();
             CompatTests.Run();
+            MenuRowTests.Run();
             return Assert.Report();
         }
     }
