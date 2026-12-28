@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
@@ -35,7 +36,9 @@ namespace NpcOutfitSelector
         private readonly IDataHelper data;
         private readonly string folder;
         private readonly IMonitor monitor;
+        private readonly HashSet<string> npcsPickedThisSession = new();
         private bool backedUpThisSession;
+        private bool wasRead;
 
         public ConfigStore(IDataHelper data, string folder, IMonitor monitor)
         {
@@ -58,8 +61,21 @@ namespace NpcOutfitSelector
         // else "". Cached, since the menu asks for it on every frame it draws the notice.
         public string RestoreHint { get; private set; } = "";
 
+        // Also lists NPCs whose picks are gone by now: they need repainting too.
+        public IReadOnlyCollection<string> NpcsPickedThisSession => this.npcsPickedThisSession;
+
+        // Asset loads use this, so a file that can't be read isn't retried and logged on each one.
+        public void EnsureRead()
+        {
+            if (!this.wasRead)
+            {
+                this.Reload();
+            }
+        }
+
         public void Reload()
         {
+            this.wasRead = true;
             string path = this.PathOf(FileName);
             this.RefreshRestoreHint();
 
@@ -103,7 +119,7 @@ namespace NpcOutfitSelector
             {
                 this.monitor.LogOnce(warning, LogLevel.Warn);
             }
-            this.Config = loaded;
+            this.Use(loaded);
         }
 
         public bool Save(ModConfig config, bool isReset = false)
@@ -181,9 +197,15 @@ namespace NpcOutfitSelector
                 return false;
             }
 
-            this.Config = config;
+            this.Use(config);
             this.EmptyFileWarning = null;
             return true;
+        }
+
+        private void Use(ModConfig config)
+        {
+            this.Config = config;
+            this.npcsPickedThisSession.UnionWith(config.SelectedOutfits.Keys);
         }
 
         // SMAPI matches field names ignoring case, and the last match in the file wins.
