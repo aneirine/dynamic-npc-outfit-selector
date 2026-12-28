@@ -10,17 +10,11 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Oracle
 {
-    // Runs config files through the released 1.1.1 code and records what it handed the game.
-    // ModConfig, AppearanceCategory and AppearanceConstants are compiled from the 1.1.1 sources
-    // (see the .csproj). The two methods below are 1.1.1's ModEntry.LoadConfig and the
-    // Data/Characters edit in ModEntry.OnAssetRequested, copied from commit 6ba64a2 with only
-    // Helper and Monitor swapped for what SMAPI does behind them. Don't "fix" them: being 1.1.1
-    // is the point.
+    // Copied from the released 1.1.1: don't fix anything here.
     internal static class Program
     {
         private const string ForcedEntryIdPrefix = "NpcOutfitSelector.Force.";
 
-        // dotnet NpcOutfitSelector.Oracle111.dll <folder of configs> <output.json>
         private static int Main(string[] args)
         {
             string gamePath = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -75,8 +69,6 @@ namespace NpcOutfitSelector.Oracle
             return CompatScenario.Describe(data);
         }
 
-        // 1.1.1 ModEntry.LoadConfig. Helper.ReadConfig is SMAPI's ReadJsonFile ?? new, then
-        // WriteConfig straight back.
         private static ModConfig LoadConfig(string configPath)
         {
             JsonHelper json = CompatScenario.CreateSmapiJsonHelper();
@@ -96,7 +88,6 @@ namespace NpcOutfitSelector.Oracle
             return loaded;
         }
 
-        // 1.1.1 ModEntry.OnAssetRequested, the Data/Characters edit.
         private static void EditCharacters(IDictionary<string, CharacterData> data, ModConfig config, Dictionary<string, List<CharacterAppearanceData>> localAssetsByNpc)
         {
             foreach (KeyValuePair<string, Dictionary<string, string>> npcOverrides in config.SelectedOutfits)

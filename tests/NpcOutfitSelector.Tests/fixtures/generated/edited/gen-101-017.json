@@ -1,0 +1,24 @@
+{
+  "SelectedOutfits": {
+    "Alex": {
+      "Island": "pack.Alex.Missing",
+      "Spring": "pack.Alex.D",
+      "Spirit's Eve": "pack.Alex.C",
+      "Wedding": "LocalAsset::Alex::Fall::NoSuchFile",
+      "Winter": "pack.Alex.B",
+      "Casual": "pack.Alex.C"
+    },
+    "Haley": {
+      "Island": "pack.Haley.A",
+      "Winter": "LocalAsset::Haley::Casual::Casual",
+      "Spirit's Eve": "pack.Haley.B"
+    },
+    "Emily": {
+      "Flower Dance": "pack.Emily.Missing",
+      "Fall": "Default",
+      "Island": "pack.Emily.C",
+      "Spring": "pack.Emily.B"
+    }
+  },
+  "MenuHotkey": "F9"
+}

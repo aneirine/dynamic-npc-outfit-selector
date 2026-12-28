@@ -1,0 +1,22 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Winter": "pack.Nobody.B",
+      "Casual": "pack.Nobody.C"
+    },
+    "Sam": {
+      "Summer": "pack.Sam.A",
+      "Winter": "pack.Sam.C",
+      "Casual": "Default",
+      "Wedding": "Default"
+    },
+    "Emily": {
+      "Island": "pack.Emily.D",
+      "Casual": "Default"
+    },
+    "Alex": {
+      "Winter": "pack.Alex.B"
+    }
+  },
+  "MenuHotkey": "F9"
+}

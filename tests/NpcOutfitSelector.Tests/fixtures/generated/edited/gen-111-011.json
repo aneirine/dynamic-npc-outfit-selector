@@ -1,0 +1,19 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Wedding::Where_Saloon": "pack.Nobody.B",
+      "Winter": "pack.Nobody.B",
+      "Casual": "pack.Nobody.C"
+    },
+    "Abigail": {
+      "Where_Saloon": "pack.Abigail.C",
+      "Luau::Weather_Windy": "Default"
+    },
+    "Emily": {
+      "Weather_GreenRain::Where_Town": "pack.Emily.A",
+      "Spirit's Eve::Where_IslandSouth": "pack.Emily.D",
+      "Flower Dance": "pack.Emily.B"
+    }
+  },
+  "MenuHotkey": "LeftShift + F9"
+}

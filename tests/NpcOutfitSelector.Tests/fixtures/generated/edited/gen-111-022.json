@@ -1,0 +1,12 @@
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Winter": "pack.Haley.B",
+      "Casual": "pack.Haley.C"
+    },
+    "Sam": {
+      "Wedding": "pack.Sam.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}

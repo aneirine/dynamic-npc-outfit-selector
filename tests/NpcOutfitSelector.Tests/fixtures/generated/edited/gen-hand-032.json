@@ -1,0 +1,19 @@
+{
+  "SelectedOutfits": {
+    "Abigail": {
+      "Egg Festival::Rainy": "pack.Abigail.C",
+      "Egg Festival::Rainy::Where_Any": "pack.Abigail.C",
+      "Casual::Weather_Lightning::Where_Outdoor": "pack.Abigail.B",
+      "Where_MyModPlace::Weather_Any": "LocalAsset::Abigail::Casual::Casual",
+      "Spring::weather_any::weather_sunny": "pack.Abigail.Missing",
+      "Spring::Where_IslandSouth": "Default",
+      "festival of ice::weather_greenrain::where_indoor::rainy": "pack.Abigail.Missing",
+      "Winter": "pack.Abigail.B",
+      "Casual": "pack.Abigail.C"
+    },
+    "Alex": {
+      "Casual": "LocalAsset::Alex::Beach::BeachFull_remake"
+    }
+  },
+  "MenuHotkey": "None"
+}

@@ -9,21 +9,14 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Compat
 {
-    // Compiled into both the test runner (current code) and tests/Oracle-1.1.1 (the released
-    // 1.1.1 sources), so both sides start from the same game data and describe their result the
-    // same way. Nothing in here may depend on the mod's own code, since the two sides build
-    // different versions of it.
+    // Also compiled into the oracles with released sources: must not use the mod's own code.
     internal static class CompatScenario
     {
-        // NPCs a generated config may name. Sam's Appearance is null and Abigail's is empty, as
-        // in vanilla; Nobody isn't in the game at all.
         public static readonly string[] Npcs = { "Haley", "Alex", "Emily", "Sam", "Abigail", "Nobody" };
 
-        // Pack outfits a config may pick. The last of each NPC's is not installed.
         public static string[] PackIds(string npc) =>
             new[] { "A", "B", "C", "D", "Missing" }.Select(letter => $"pack.{npc}.{letter}").ToArray();
 
-        // Custom PNG Ids exactly as 1.1.0 and 1.1.1 built them, plus one that no file matches.
         public static string[] LocalIds(string npc) => npc switch
         {
             "Haley" => new[]
@@ -38,7 +31,6 @@ namespace NpcOutfitSelector.Compat
             _ => Array.Empty<string>(),
         };
 
-        // Data/Characters as another mod left it, before this mod's edit.
         public static Dictionary<string, CharacterData> Characters()
         {
             var data = new Dictionary<string, CharacterData>();
@@ -61,8 +53,6 @@ namespace NpcOutfitSelector.Compat
             return data;
         }
 
-        // The custom PNGs found in the mod's assets folder. Only Id, Sprite and Portrait are read
-        // when a pick is applied.
         public static Dictionary<string, List<CharacterAppearanceData>> LocalAssets()
         {
             var result = new Dictionary<string, List<CharacterAppearanceData>>();
@@ -78,13 +68,9 @@ namespace NpcOutfitSelector.Compat
                     })
                     .ToList();
             }
-            // 1.0.1 spelled a file with a weather or place differently in its Id; the files are
-            // the same, so the current form is what the scan produces.
             return result;
         }
 
-        // Everything the game will read from the edited Data/Characters, entry by entry, in list
-        // order. Two results that describe the same are the same input to the game.
         public static List<string> Describe(IDictionary<string, CharacterData> data) =>
             data.OrderBy(pair => pair.Key, StringComparer.Ordinal)
                 .SelectMany(pair => pair.Value.Appearance is null
@@ -97,8 +83,6 @@ namespace NpcOutfitSelector.Compat
             + $" | condition {e.Condition ?? "-"} | precedence {e.Precedence} | weight {e.Weight}"
             + $" | in/out {e.Indoors}/{e.Outdoors} | island {e.IsIslandAttire}";
 
-        // SMAPI's JsonHelper with the converters SCore adds at startup (one of them is what parses
-        // MenuHotkey). Those are internal to SMAPI, so they're created by name.
         public static JsonHelper CreateSmapiJsonHelper()
         {
             var helper = new JsonHelper();

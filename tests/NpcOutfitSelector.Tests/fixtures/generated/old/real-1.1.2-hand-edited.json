@@ -1,0 +1,33 @@
+// Written by the released 1.1.2 in game: the driver's "hand-edited" session (run
+// 20261114_224801) loaded config-hand-edited.json, saved it, and changed the hotkey to F10.
+// Hand-typed keys stay as typed; only the lone legacy Beach bases became Island.
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Weather_Sunny::Spring": "pack.HaleySunnySpring",
+      "Where_Beach::Weather_Sunny": "pack.HaleyBeachSun",
+      "Spring::Where_Beach::Weather_Sunny": "pack.HaleySpringBeachSun",
+      "winter::weather_snowing": "pack.HaleyWinterSnow",
+      "Spring::Weather_Any": "Poltergeister.SeasonalCuteCharacters.HaleySpring",
+      "Any::Weather_Sunny": "pack.HaleyAnyBase",
+      "Summer::Weather_Sunny::Weather_Raining": "pack.HaleyTwoWeathers",
+      "Spring::Rainy": "pack.HaleyBareWord",
+      "Casual": "LocalAsset::Haley::Casual::Casual"
+    },
+    "Alex": {
+      "Beach": "pack.AlexLegacyIsland",
+      "Island": "pack.AlexIsland",
+      "Island::Weather_Sunny": "pack.AlexLegacyIslandSun",
+      "Island::Where_Indoor": "pack.AlexLegacyIslandIndoor",
+      "Weather_Sunny::Beach": "pack.AlexNotABase"
+    }
+  },
+  "MenuHotkey": "F10",
+  "SomeFutureSetting": {
+    "Enabled": true,
+    "Names": [
+      "a",
+      "b"
+    ]
+  }
+}

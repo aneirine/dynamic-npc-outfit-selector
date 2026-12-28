@@ -1,0 +1,29 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Island::Weather_Windy": "pack.Sam.D",
+      "Island::Where_MyModPlace": "pack.Sam.Missing",
+      "Winter": "pack.Sam.B",
+      "Casual": "pack.Sam.C"
+    },
+    "Nobody": {
+      "Winter": "Default",
+      "Spring::Where_Town": "Default"
+    },
+    "Emily": {
+      "Winter": "pack.Emily.D",
+      "Egg Festival::Weather_Snowing::Where_Saloon": "pack.Emily.C",
+      "Casual": "pack.Emily.A",
+      "Summer::Weather_GreenRain": "pack.Emily.A"
+    },
+    "Haley": {
+      "Where_Saloon": "Default",
+      "Winter::Weather_GreenRain": "LocalAsset::Haley::Winter::Weather_Snowing::Where_Outdoor::Winter_Snowing_Outdoor",
+      "Fall::Where_IslandSouth": "LocalAsset::Haley::Winter::Weather_Snowing::Where_Outdoor::Winter_Snowing_Outdoor",
+      "Wedding::Weather_Lightning::Where_MyModPlace": "LocalAsset::Haley::Beach::Beach",
+      "Stardew Valley Fair": "Default",
+      "Wedding::Weather_GreenRain": "LocalAsset::Haley::Spring::NoSuchFile"
+    }
+  },
+  "MenuHotkey": "None"
+}

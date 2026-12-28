@@ -1,0 +1,22 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Island::Weather_Windy::Where_Indoor": "pack.Nobody.C",
+      "Casual": "pack.Nobody.C",
+      "Casual::Where_Town": "pack.Nobody.A",
+      "Where_Beach": "pack.Nobody.D",
+      "Winter::Weather_GreenRain": "pack.Nobody.B",
+      "Winter": "pack.Nobody.B"
+    },
+    "Alex": {
+      "Summer": "pack.Alex.A",
+      "Island::Where_Outdoor": "LocalAsset::Alex::Beach::BeachFull_remake",
+      "Feast of the Winter Star::Where_Indoor": "pack.Alex.Missing",
+      "Fall::Weather_Windy::Where_Indoor": "pack.Alex.A"
+    },
+    "Abigail": {
+      "Winter::Weather_GreenRain": "pack.Abigail.B"
+    }
+  },
+  "MenuHotkey": "LeftShift + F9"
+}

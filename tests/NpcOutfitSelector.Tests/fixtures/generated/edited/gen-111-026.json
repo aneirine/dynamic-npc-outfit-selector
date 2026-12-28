@@ -1,0 +1,20 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Weather_Foggy": "Default",
+      "Island::Weather_Raining": "pack.Nobody.Missing",
+      "Winter": "pack.Nobody.B",
+      "Casual": "pack.Nobody.C"
+    },
+    "Sam": {
+      "Weather_Raining::Where_Saloon": "pack.Sam.D",
+      "Spring::Where_Beach": "pack.Sam.Missing",
+      "Flower Dance::Where_Outdoor": "pack.Sam.A"
+    },
+    "Emily": {
+      "Where_IslandSouth": "pack.Emily.A",
+      "Egg Festival::Where_Beach": "pack.Emily.A"
+    }
+  },
+  "MenuHotkey": "F9"
+}

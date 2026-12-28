@@ -1,0 +1,27 @@
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Casual": "pack.Haley.C",
+      "Island::Weather_Windy": "Default",
+      "Casual::Weather_GreenRain": "pack.Haley.A",
+      "Winter::Where_Saloon": "LocalAsset::Haley::Casual::Casual",
+      "Winter": "pack.Haley.B"
+    },
+    "Abigail": {},
+    "Sam": {
+      "Flower Dance::Where_Town": "pack.Sam.D",
+      "Flower Dance::Where_Beach": "pack.Sam.C",
+      "Wedding::Weather_Foggy::Where_IslandSouth": "pack.Sam.B",
+      "Winter::Where_Town": "pack.Sam.B",
+      "Weather_Raining::Where_Indoor": "pack.Sam.B",
+      "Spring": "pack.Sam.Missing"
+    },
+    "Nobody": {
+      "Fall::Weather_Snowing": "pack.Nobody.D",
+      "Casual::Weather_Raining::Where_Beach": "pack.Nobody.D",
+      "Fall::Weather_Windy::Where_Beach": "pack.Nobody.A",
+      "Island::Where_Indoor": "pack.Nobody.B"
+    }
+  },
+  "MenuHotkey": "None"
+}

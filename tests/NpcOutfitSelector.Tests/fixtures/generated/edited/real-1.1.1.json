@@ -1,0 +1,29 @@
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Island": "LocalAsset::Haley::Beach::Beach",
+      "Summer::Weather_Sunny": "Poltergeister.SeasonalCuteCharacters.HaleySummer",
+      "Winter::Weather_Snowing::Where_Outdoor": "LocalAsset::Haley::Winter::Weather_Snowing::Where_Outdoor::Winter_Snowing_Outdoor",
+      "Egg Festival": "LocalAsset::Haley::Egg Festival::EggFest",
+      "Winter": "pack.Haley.B",
+      "Casual": "pack.Haley.C"
+    },
+    "Emily": {
+      "Spring::Weather_Raining": "Poltergeister.SeasonalCuteCharacters.EmilyRaincoat",
+      "Fall::Where_Saloon": "Poltergeister.SeasonalCuteCharacters.EmilyFall"
+    },
+    "Abigail": {
+      "Casual": "LocalAsset::Abigail::Casual::Casual",
+      "Spring": "Poltergeister.SeasonalCuteCharacters.AbigailJellies"
+    },
+    "Sam": {
+      "Fall": "Default"
+    },
+    "Maru": {
+      "Egg Festival": "Poltergeister.SeasonalCuteCharacters.MaruEggFest",
+      "Egg Festival::Where_Indoor": "Poltergeister.SeasonalCuteCharacters.MaruEggFestIndoor",
+      "Feast of the Winter Star": "Default"
+    }
+  },
+  "MenuHotkey": "F9"
+}

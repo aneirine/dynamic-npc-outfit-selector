@@ -1,0 +1,18 @@
+{
+  "SelectedOutfits": {
+    "Emily": {
+      "Island::Where_Town": "Default",
+      "Luau": "pack.Emily.D",
+      "Flower Dance": "Default",
+      "Winter": "pack.Emily.B",
+      "Casual": "pack.Emily.C"
+    },
+    "Sam": {},
+    "Abigail": {
+      "Casual::Where_MyModPlace": "LocalAsset::Abigail::Casual::Casual",
+      "Fall::Weather_Foggy::Where_Outdoor": "pack.Abigail.B",
+      "Where_Beach": "LocalAsset::Abigail::Casual::Casual"
+    }
+  },
+  "MenuHotkey": "LeftShift + F9"
+}

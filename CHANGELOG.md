@@ -1,5 +1,65 @@
 # Changelog
 
+## 1.1.3
+
+A Reset button for each character, and outfits that no longer flip between two picks at random.
+Nothing to do when updating: the format of `config.json` hasn't changed, and updating changes or
+removes nothing in it. Going back to 1.1.2 is safe and keeps every pick.
+
+**Behaviour change: ties are settled (read this if you edit `config.json` by hand)**
+- Two picks for one character that apply at exactly the same time used to be handed to the game
+  together, and the game picked one of them at random each day. Now the mod picks one, always the
+  same: a named category wins over `Other`, then the key spelled the way the menu writes it, then
+  the one first in alphabetical order. The other pick stays in `config.json`, and the SMAPI log
+  names it once per session so you can clear the one you don't want.
+- This only affects characters with such a tie: two custom categories narrowed the same way (for
+  example `Casual` and `Wedding`, or `Casual` and `Other`), or one key typed twice in different
+  upper/lower case (`winter` and `Winter`). Ties are the only thing this rule touches.
+- If you liked the daily coin flip between two custom categories, that's what changes. Random
+  outfits are still planned for a later version.
+- Going back to 1.1.2 brings the coin flip back.
+
+**The menu**
+- New "Reset <name>" button under each character's name: clears every outfit picked for that one
+  character, in every condition, and doesn't touch anyone else. It only takes effect when you press
+  Save (the page says so), Cancel undoes it, and it's greyed out when there's nothing to reset.
+  Saving makes the same `config.backup.json` as any other save.
+- Keys you typed in lower case now show up on the page. `winter::weather_snowing` used to work in
+  game but looked unset in the menu, and picking an outfit there added a second key that tied with
+  it. Now the menu treats upper and lower case as the same, shows your pick, updates your key (in
+  your spelling) when you pick another outfit, and clearing the slot removes every spelling of it.
+  A hand-typed `Event: <id>` is the one exception: the game matches its id exactly.
+
+**Outfits that didn't apply**
+- Weather and Where now follow the character, as the README always said. The rules checked the
+  weather and place where *you* were, so `Summer::Where_Beach` dressed Alex for the beach while you
+  stood on it, and not when he did. If you set such picks, you will see them at different times now.
+- Custom PNGs for characters added by Content Patcher mods apply from the start, and the SMAPI log
+  no longer calls their files unknown.
+- "Default" works for Leo, Mister Qi and Old Mariner, whose texture files are named differently.
+- A place or weather with spaces in its name now matches.
+- Picks also apply when another pack edits the same characters with `Late` priority.
+- If `config.json` had a field name typed in another case (`selectedoutfits`), new picks could be
+  saved next to it and ignored. They now go into the field you typed.
+
+**Fixes on the menu page**
+- Clicking Save, Cancel or Default no longer also ticks an outfit scrolled under the buttons.
+- Outfits and buttons react to clicks in split-screen, and each player has their own page. If both
+  edit at once, the last Save wins.
+- They also keep working after you press Default on a page opened with the hotkey.
+- A new hotkey isn't forgotten when you search before saving, or kept when you press Cancel.
+- Saving GMCM's keybinds page keeps picks you typed into `config.json` while the game was running.
+- The dropdowns start at the current season each time you open the page.
+- Krobus and Dwarf previews no longer show a strip of the next animation row.
+- An outfit whose pack gave it no id is shown but can't be ticked; it never applied.
+- `outfit_dump` and `outfit_categories` accept names with spaces, in any case.
+
+**Small fixes**
+- The mod's description no longer says "Beach" for Ginger Island outfits.
+- `assets/README.txt` points at xnb.pillow.rocks for turning an old XNB mod into PNGs.
+- The README no longer claims that two keys can never tie, and the festival example is spelled
+  `Feast of the Winter Star`.
+
 ## 1.1.2
 
 Makes `config.json` safe: the mod no longer loses picks when the file is broken, empty or reset.

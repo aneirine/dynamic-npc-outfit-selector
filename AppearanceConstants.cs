@@ -4,43 +4,30 @@ using System.Linq;
 
 namespace NpcOutfitSelector
 {
-    // Fixed values of the category system: key syntax, the vocabularies segments draw from, and
-    // the numbers that rank them. Rationale is in planning/1.1.0-category-keys.md.
-    //
-    // Keys and appearance Ids are written into players' config.json, so respelling anything here
-    // invalidates saved overrides.
+    // Saved in players' config.json: never respell a value here.
     internal static class AppearanceConstants
     {
-        // Key syntax: Base[::Weather_x][::Where_x], e.g. "Winter::Weather_Snowing::Where_Outdoor".
-        // The base is the only unprefixed segment, which is what makes it unambiguous; a new axis
-        // must therefore bring its own prefix.
         public const string KeySeparator = "::";
         public const string AnyOption = "Any";
         public const string WeatherPrefix = "Weather_";
         public const string WherePrefix = "Where_";
 
-        // Coarse half of the Where slot; an exact place fills the same slot.
         public const string IndoorValue = "Indoor";
         public const string OutdoorValue = "Outdoor";
 
         public const string DefaultAppearanceId = "Default";
-        public const string LocalAssetIdPrefix = "LocalAsset::";
 
-        // Asset namespace the mod's own PNGs are served under, so a forced entry can point at one
-        // like any other texture.
         public const string LocalAssetPathPrefix = "Mods/NpcOutfitSelector/LocalAssets/";
 
-        // Ginger Island resort attire. 1.0.1 spelled it "Beach", which must stay readable forever.
         public const string IslandCategory = "Island";
         public const string LegacyIslandCategory = "Beach";
 
-        // For an IS_EVENT id with no display name of its own.
+        public const string OtherCategory = "Other";
+
         public const string CustomEventLabelPrefix = "Event: ";
 
         public static readonly string[] Seasons = { "Spring", "Summer", "Fall", "Winter" };
 
-        // Only a floor, for the title screen where no save is loaded; merged with the locations
-        // actually present once one is.
         public static readonly string[] KnownPlaces =
         {
             "Farm", "Town", "Beach", "Mountain", "Forest", "Desert", "Railroad", "BusStop", "Woods",
@@ -49,8 +36,6 @@ namespace NpcOutfitSelector
             "ScienceHouse", "ManorHouse", "ArchaeologyHouse", "CommunityCenter", "Mine",
         };
 
-        // Weather has three forms: the key (config.json and filenames), the constant the game's
-        // WEATHER query compares against, and the dropdown label. Only the key is permanent.
         public static readonly Dictionary<string, string> WeatherConstantsByKey = new(StringComparer.OrdinalIgnoreCase)
         {
             ["Sunny"] = "Sun",
@@ -61,17 +46,9 @@ namespace NpcOutfitSelector
             ["Windy"] = "Wind",
         };
 
-        // Only keys that don't already read well; the rest display as-is.
-        public static readonly Dictionary<string, string> WeatherLabelsByKey = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["GreenRain"] = "Green Rain",
-        };
-
         public static readonly Dictionary<string, string> WeatherKeysByConstant =
             WeatherConstantsByKey.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.OrdinalIgnoreCase);
 
-        // Only the 8 calendar festivals have stable ids worth naming; other IS_EVENT numbers are
-        // one-off scenes.
         public static readonly Dictionary<string, string> FestivalNamesByEventId = new(StringComparer.OrdinalIgnoreCase)
         {
             ["festival_spring13"] = "Egg Festival",
@@ -87,17 +64,14 @@ namespace NpcOutfitSelector
         public static readonly Dictionary<string, string> FestivalEventIdsByName =
             FestivalNamesByEventId.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.OrdinalIgnoreCase);
 
-        // Precedence = ForcedPrecedenceBase - score; lower wins. Well below the -10000 real content
-        // packs use.
         public const int ForcedPrecedenceBase = -5_000_000;
 
-        // Powers of two, so no two keys can reach the same score — the game breaks an exact tie by
-        // weighted random, not by order.
+        // Powers of two: the game picks between equal scores at random each day.
         public const int CoarseWhereScore = 1;
         public const int WeatherScore = 2;
         public const int ExactPlaceScore = 4;
 
-        // Tiers, spaced above the segments' maximum sum of 7 so a key can't climb out of its own.
+        // Spaced above 7, the most the scores above can add up to.
         public const int NoBaseScore = 0;
         public const int CustomBaseScore = 8;
         public const int SeasonBaseScore = 16;

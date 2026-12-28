@@ -6,9 +6,6 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // From a saved pick to the entry the game actually evaluates: which sprite and portrait, at
-    // what Precedence, under what Condition. This is the edit OnAssetRequested makes to
-    // Data/Characters, run against a hand-built copy of it.
     internal static class ForcedEntryTests
     {
         private const string LocalBeachId = "LocalAsset::Haley::Beach::Beach";
@@ -18,6 +15,7 @@ namespace NpcOutfitSelector.Tests
         {
             OnePickOfEachKind();
             OldAndHandEditedPicks();
+            DefaultForNpcsWithTheirOwnTextureName();
             EveryFixture();
         }
 
@@ -28,7 +26,7 @@ namespace NpcOutfitSelector.Tests
             {
                 ["Haley"] = new List<CharacterAppearanceData>
                 {
-                    AppearanceCategory.BuildLocalEntry(
+                    AppearanceEntryBuilder.BuildLocalEntry(
                         "LocalAsset::Haley::Winter::Weather_Snowing::Where_Outdoor::Winter_Snowing_Outdoor",
                         "Winter::Weather_Snowing::Where_Outdoor", snowSprite, null),
                 },
@@ -54,6 +52,29 @@ namespace NpcOutfitSelector.Tests
                 "NpcOutfitSelector.Force.Haley.Island=Characters/Haley_PackSummer, NpcOutfitSelector.Force.Haley.Winter=" + snowSprite);
         }
 
+        private static void DefaultForNpcsWithTheirOwnTextureName()
+        {
+            var data = new Dictionary<string, CharacterData>
+            {
+                ["Leo"] = new() { TextureName = "ParrotBoy" },
+                ["Mister Qi"] = new() { TextureName = "MrQi" },
+                ["Haley"] = new() { TextureName = "" },
+            };
+            var config = new ModConfig();
+            foreach (string npc in data.Keys)
+            {
+                config.SetSelectedOutfitId(npc, "Spring", AppearanceConstants.DefaultAppearanceId);
+            }
+            ForcedEntries.Apply(data, config, LocalOptions());
+
+            Assert.Section("Default uses the texture name the game does");
+            Assert.Equal("Leo", Textures(data["Leo"]), "Characters/ParrotBoy | Portraits/ParrotBoy");
+            Assert.Equal("Mister Qi", Textures(data["Mister Qi"]), "Characters/MrQi | Portraits/MrQi");
+            Assert.Equal("a blank texture name means the NPC's own", Textures(data["Haley"]), "Characters/Haley | Portraits/Haley");
+        }
+
+        private static string Textures(CharacterData npc) => $"{npc.Appearance[0].Sprite} | {npc.Appearance[0].Portrait}";
+
         private static void OnePickOfEachKind()
         {
             var config = new ModConfig();
@@ -76,7 +97,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("custom PNG for Island", Describe(haley[0]),
                 $"NpcOutfitSelector.Force.Haley.Island | {LocalBeachSprite} | (null) | -5000016 | (none) | True/True | island True");
             Assert.Equal("pack outfit for sunny summer", Describe(haley[1]),
-                "NpcOutfitSelector.Force.Haley.Summer::Weather_Sunny | Characters/Haley_PackSummer | Portraits/Haley_PackSummer | -5000018 | SEASON Summer, WEATHER Here Sun | True/True | island False");
+                "NpcOutfitSelector.Force.Haley.Summer::Weather_Sunny | Characters/Haley_PackSummer | Portraits/Haley_PackSummer | -5000018 | SEASON Summer, WEATHER Target Sun | True/True | island False");
             Assert.Equal("the pack's own entry stays, after them", haley[2].Id, "pack.HaleySummer");
 
             Assert.Section("An outfit that no longer exists, or an NPC that doesn't");
@@ -85,8 +106,6 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("an unknown NPC isn't added", data.ContainsKey("Nobody"), false);
         }
 
-        // Each fixture against a copy of the game data that has every outfit it names, then one
-        // that has none of them: only Default and custom PNGs can still apply.
         private static void EveryFixture()
         {
             Assert.Section("Every pick in every loadable fixture becomes one forced entry");
@@ -102,7 +121,7 @@ namespace NpcOutfitSelector.Tests
                     foreach (string outfitId in picks.Values.Distinct())
                     {
                         var source = new CharacterAppearanceData { Id = outfitId, Sprite = $"src/{outfitId}", Portrait = $"portrait/{outfitId}" };
-                        if (outfitId.StartsWith(AppearanceConstants.LocalAssetIdPrefix))
+                        if (outfitId.StartsWith("LocalAsset::"))
                         {
                             localList.Add(source);
                         }
@@ -123,7 +142,7 @@ namespace NpcOutfitSelector.Tests
                     {
                         List<CharacterAppearanceData> forced = everyOutfit[npc].Appearance
                             .Where(e => e.Id == $"{ForcedEntries.IdPrefix}{npc}.{key}").ToList();
-                        CharacterAppearanceData expected = AppearanceCategory.BuildForcedEntry("x", key, null, null);
+                        CharacterAppearanceData expected = AppearanceEntryBuilder.BuildForcedEntry("x", key, null, null);
                         string sprite = outfitId == AppearanceConstants.DefaultAppearanceId ? $"Characters/{npc}" : $"src/{outfitId}";
                         if (forced.Count != 1
                             || forced[0].Sprite != sprite
@@ -172,7 +191,7 @@ namespace NpcOutfitSelector.Tests
         {
             ["Haley"] = new List<CharacterAppearanceData>
             {
-                AppearanceCategory.BuildLocalEntry(LocalBeachId, "Beach", LocalBeachSprite, null),
+                AppearanceEntryBuilder.BuildLocalEntry(LocalBeachId, "Beach", LocalBeachSprite, null),
             },
         };
 

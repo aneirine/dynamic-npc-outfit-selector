@@ -1,0 +1,12 @@
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Casual": "pack.Haley.C",
+      "Spring": "pack.Haley.C",
+      "Wedding": "LocalAsset::Haley::Casual::Casual",
+      "Fall": "Default",
+      "Winter": "pack.Haley.B"
+    }
+  },
+  "MenuHotkey": "F9"
+}

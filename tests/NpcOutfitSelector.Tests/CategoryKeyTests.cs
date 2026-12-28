@@ -4,9 +4,6 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // Category keys go into players' config.json and can never be respelled after release, so these
-    // cover the format itself, the priority that resolves between keys, and — separately — that
-    // everything 1.0.1 could have written still means exactly what it did.
     internal static class CategoryKeyTests
     {
         public static void Run()
@@ -46,25 +43,27 @@ namespace NpcOutfitSelector.Tests
             Assert.Section("A key needs no base at all");
             Assert.Equal("weather alone", Compose("", "Sunny", "Any"), "Weather_Sunny");
             Assert.Equal("weather and place", Compose("", "Sunny", "Beach"), "Weather_Sunny::Where_Beach");
-            Assert.Equal("no SEASON clause", Forced("Weather_Sunny").Condition, "WEATHER Here Sun");
+            Assert.Equal("no SEASON clause", Forced("Weather_Sunny").Condition, "WEATHER Target Sun");
         }
 
-        // Both axes are open-ended: other mods add maps, and WeatherCondition.Weather in
-        // Data/LocationContexts is a plain string, so they can add weather IDs too. The axis prefix
-        // is what lets an unfamiliar value through instead of being read as the other axis.
         private static void UnknownValues()
         {
             Assert.Section("Unknown values pass through to the game");
-            Assert.Equal("modded weather", Forced("Spring::Weather_RedRain").Condition, "SEASON Spring, WEATHER Here RedRain");
+            Assert.Equal("modded weather", Forced("Spring::Weather_RedRain").Condition, "SEASON Spring, WEATHER Target RedRain");
             Assert.True("not mistaken for a place", !Forced("Spring::Weather_RedRain").Condition.Contains("LOCATION_NAME"));
-            Assert.Equal("modded place", Forced("Spring::Where_ModdedTown").Condition, "SEASON Spring, LOCATION_NAME Here ModdedTown");
+            Assert.Equal("and a weather name", Forced("Spring::Weather_Acid Rain").Condition, "SEASON Spring, WEATHER Target \"Acid Rain\"");
+            string spaced = Forced("Spring::Where_Custom My Place").Condition;
+            Assert.Equal("a place name with spaces is quoted", spaced, "SEASON Spring, LOCATION_NAME Target \"Custom My Place\"");
+            Assert.Equal("so the game reads it as one name",
+                StardewValley.ArgUtility.SplitBySpaceQuoteAware(StardewValley.ArgUtility.SplitQuoteAware(
+                    spaced, ',', System.StringSplitOptions.TrimEntries, keepQuotesAndEscapes: true)[1])[2],
+                "Custom My Place");
+            Assert.Equal("modded place", Forced("Spring::Where_ModdedTown").Condition, "SEASON Spring, LOCATION_NAME Target ModdedTown");
             Assert.Equal("both at once", Forced("Spring::Weather_RedRain::Where_ModdedTown").Condition,
-                "SEASON Spring, WEATHER Here RedRain, LOCATION_NAME Here ModdedTown");
+                "SEASON Spring, WEATHER Target RedRain, LOCATION_NAME Target ModdedTown");
             Assert.Equal("modded weather still scores as weather", Score("Spring::Weather_RedRain"), 18);
         }
 
-        // A tie is not survivable: ChooseAppearance gathers every entry at the lowest Precedence and
-        // picks among them by day-seeded weighted random, so two keys on one score is a coin flip.
         private static void Priority()
         {
             Assert.Section("Every reachable key scores uniquely");
@@ -113,14 +112,12 @@ namespace NpcOutfitSelector.Tests
                 Score("Spring") > Score("Weather_Sunny::Where_Beach"));
         }
 
-        // Pins today's behaviour where keys DO tie or differ only by case (B4, B5), so the tie fix
-        // planned for 1.1.3 shows up here as a deliberate change rather than slipping in.
         private static void CurrentTies()
         {
-            Assert.Section("Known ties, pinned until 1.1.3 fixes them");
+            Assert.Section("Keys that score alike (ForcedEntries settles real ties, see PriorityTests)");
             Assert.Equal("two custom categories score alike", $"{Score("Casual")}/{Score("Other")}", "8/8");
             Assert.Equal("and neither has a condition", $"{Forced("Casual").Condition ?? "(none)"}/{Forced("Other").Condition ?? "(none)"}", "(none)/(none)");
-            Assert.Equal("so their entries tie", Forced("Casual").Precedence == Forced("Other").Precedence, true);
+            Assert.Equal("so their entries share a Precedence", Forced("Casual").Precedence == Forced("Other").Precedence, true);
             Assert.Equal("Island and a season share a tier", $"{Score("Island")}/{Score("Spring")}", "16/16");
             Assert.Equal("an unrecognised pack entry files under Other",
                 Classify(condition: "PLAYER_HEARTS Current Haley 8"), "Other");
@@ -129,10 +126,10 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("lower-case key scores like the canonical one",
                 $"{Score("winter::weather_snowing")}/{Score("Winter::Weather_Snowing")}", "18/18");
             Assert.Equal("and keeps its own spelling in the condition",
-                Forced("winter::weather_snowing").Condition, "SEASON winter, WEATHER Here Snow");
+                Forced("winter::weather_snowing").Condition, "SEASON winter, WEATHER Target Snow");
             var config = new ModConfig();
             config.SetSelectedOutfitId("Haley", "winter::weather_snowing", "x");
-            Assert.Equal("the menu doesn't see it as set", config.HasOverride("Haley", "Winter::Weather_Snowing"), false);
+            Assert.Equal("the menu sees it as set (1.1.3)", config.GetOverride("Haley", "Winter::Weather_Snowing") is not null, true);
 
             Assert.Section("Keys with no base");
             Assert.Equal("weather only", Score("Weather_Sunny"), 2);
@@ -152,7 +149,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("indoor clears Outdoors", $"{indoor.Indoors}/{indoor.Outdoors}", "True/False");
 
             CharacterAppearanceData place = Forced("Spring::Where_Beach");
-            Assert.Equal("a place is a query", place.Condition, "SEASON Spring, LOCATION_NAME Here Beach");
+            Assert.Equal("a place is a query", place.Condition, "SEASON Spring, LOCATION_NAME Target Beach");
             Assert.Equal("a place leaves the fields alone", $"{place.Indoors}/{place.Outdoors}", "True/True");
 
             Assert.Equal("festival", Forced("Egg Festival").Condition, "IS_EVENT festival_spring13");
@@ -170,12 +167,10 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("a pack naming a location",
                 Classify(condition: "SEASON Summer, LOCATION_NAME Here Town"), "Summer::Where_Town");
 
-            // The beach look is recognised by the game's "_Beach" texture convention. Matching it
-            // as a substring used to sweep in any outfit with "beach" in its name.
             Assert.Section("The beach texture suffix, not any mention of beach");
             Assert.Equal("a beach sprite", ClassifySprite("Characters/Haley_Beach"), "Island");
             Assert.Equal("case insensitive", ClassifySprite("Characters/Haley_beach"), "Island");
-            Assert.Equal("a beach portrait", AppearanceCategory.Classify(new CharacterAppearanceData
+            Assert.Equal("a beach portrait", AppearanceClassifier.Classify(new CharacterAppearanceData
             {
                 Id = "x", Sprite = "Characters/Haley", Portrait = "Portraits/Haley_Beach",
             }), "Island");
@@ -184,7 +179,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("a beach in the middle of a name",
                 ClassifySprite("Characters/Haley_BeachFull_remake", condition: "SEASON Summer"), "Summer");
             Assert.Equal("an Id mentioning beach doesn't count",
-                AppearanceCategory.Classify(new CharacterAppearanceData
+                AppearanceClassifier.Classify(new CharacterAppearanceData
                 {
                     Id = "somepack.BeachDayOutfit", Sprite = "Characters/Haley", Condition = "SEASON Summer",
                 }), "Summer");
@@ -201,18 +196,18 @@ namespace NpcOutfitSelector.Tests
         private static void IslandRename()
         {
             Assert.Section("Island replaces Beach, which is still read");
-            Assert.True("Beach reads as island", AppearanceCategory.IsIslandCategory("Beach"));
-            Assert.True("Island reads as island", AppearanceCategory.IsIslandCategory("Island"));
-            Assert.True("a season does not", !AppearanceCategory.IsIslandCategory("Spring"));
+            Assert.True("Beach reads as island", CategoryKey.IsIslandCategory("Beach"));
+            Assert.True("Island reads as island", CategoryKey.IsIslandCategory("Island"));
+            Assert.True("a season does not", !CategoryKey.IsIslandCategory("Spring"));
             Assert.True("Island sets island attire", Forced("Island").IsIslandAttire);
             Assert.True("legacy Beach still does", Forced("Beach").IsIslandAttire);
-            Assert.Equal("rename Beach", AppearanceCategory.RenameLegacyBase("Beach"), "Island");
-            Assert.Equal("rename a narrowed one", AppearanceCategory.RenameLegacyBase("Beach::Weather_Sunny"), "Island::Weather_Sunny");
-            Assert.Equal("only the base changes", AppearanceCategory.RenameLegacyBase("beach::weather_sunny::Where_x"), "Island::weather_sunny::Where_x");
-            Assert.Equal("seasons are untouched", AppearanceCategory.RenameLegacyBase("Spring"), "Spring");
-            Assert.Equal("a place called Beach is not a base", AppearanceCategory.RenameLegacyBase("Spring::Where_Beach"), "Spring::Where_Beach");
-            Assert.Equal("nor is a word after the base", AppearanceCategory.RenameLegacyBase("Weather_Sunny::Beach"), "Weather_Sunny::Beach");
-            Assert.Equal("nothing else is respelled", AppearanceCategory.RenameLegacyBase("Weather_Sunny::Spring"), "Weather_Sunny::Spring");
+            Assert.Equal("rename Beach", CategoryKey.RenameLegacyBase("Beach"), "Island");
+            Assert.Equal("rename a narrowed one", CategoryKey.RenameLegacyBase("Beach::Weather_Sunny"), "Island::Weather_Sunny");
+            Assert.Equal("only the base changes", CategoryKey.RenameLegacyBase("beach::weather_sunny::Where_x"), "Island::weather_sunny::Where_x");
+            Assert.Equal("seasons are untouched", CategoryKey.RenameLegacyBase("Spring"), "Spring");
+            Assert.Equal("a place called Beach is not a base", CategoryKey.RenameLegacyBase("Spring::Where_Beach"), "Spring::Where_Beach");
+            Assert.Equal("nor is a word after the base", CategoryKey.RenameLegacyBase("Weather_Sunny::Beach"), "Weather_Sunny::Beach");
+            Assert.Equal("nothing else is respelled", CategoryKey.RenameLegacyBase("Weather_Sunny::Spring"), "Weather_Sunny::Spring");
 
             Assert.Section("Legacy keys migrate once, and a collision keeps both values");
             var config = new ModConfig();
@@ -240,14 +235,13 @@ namespace NpcOutfitSelector.Tests
                 ["Spring::Weather_Any"] = "first",
                 ["Spring::Rainy"] = "second",
             };
-            Assert.Equal("reads as Spring", handEdited.GetSelectedOutfitId("Haley", "Spring", "natural"), "first");
+            Assert.Equal("reads as Spring", handEdited.GetOverride("Haley", "Spring") ?? "natural", "first");
             handEdited.SetSelectedOutfitId("Haley", "Spring", "picked");
             Assert.Equal("a pick keeps the written key", string.Join(",", handEdited.SelectedOutfits["Haley"]), "[Spring::Weather_Any, picked],[Spring::Rainy, second]");
             handEdited.ClearOverride("Haley", "Spring");
             Assert.Equal("clearing removes every twin", handEdited.SelectedOutfits["Haley"].Count, 0);
         }
 
-        // Everything below is a key or value 1.0.1 could have written. None of it may change meaning.
         private static void BackwardCompatibility()
         {
             Assert.Section("1.0.1 keys keep their exact spelling and meaning");
@@ -267,12 +261,10 @@ namespace NpcOutfitSelector.Tests
             Assert.True("legacy Beach still island attire", Forced("Beach").IsIslandAttire);
             Assert.Equal("legacy Beach has no condition", Forced("Beach").Condition, null);
 
-            // Local-asset Ids are stored as *values* in shipped configs, so their spelling is frozen.
             Assert.Section("1.0.1 local-asset Ids still resolve");
             Assert.Equal("beach asset", Classify(id: "LocalAsset::Haley::Beach::Beach"), "Island");
-            // Its sprite has no "_Beach" suffix, so the category has to come from the Id instead.
             Assert.Equal("beach asset with a longer name",
-                AppearanceCategory.Classify(new CharacterAppearanceData
+                AppearanceClassifier.Classify(new CharacterAppearanceData
                 {
                     Id = "LocalAsset::Alex::Beach::BeachFull_remake",
                     Sprite = "Mods/NpcOutfitSelector/LocalAssets/Characters/Alex_BeachFull_remake",
@@ -281,27 +273,26 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("a key inside the Id",
                 Classify(id: "LocalAsset::Alex::Winter::Weather_Snowing::Winter_Snowing"), "Winter::Weather_Snowing");
 
-            // The fixture files themselves are read through the real load path in ConfigFileTests.
         }
 
         private static string Compose(string baseCategory, string weather, string where) =>
-            AppearanceCategory.Compose(baseCategory, weather, where);
+            CategoryKey.Compose(baseCategory, weather, where);
 
-        private static int Score(string key) => AppearanceCategory.ScoreForCategory(key);
+        private static int Score(string key) => CategoryKey.ScoreFor(key);
 
-        private static string Normalize(string rawCondition) => AppearanceCategory.NormalizeLocalCondition(rawCondition);
+        private static string Normalize(string rawCondition) => AppearanceClassifier.CategoryFromFileName(rawCondition);
 
         private static CharacterAppearanceData Forced(string key) =>
-            AppearanceCategory.BuildForcedEntry("test.id", key, "Characters/X", "Portraits/X");
+            AppearanceEntryBuilder.BuildForcedEntry("test.id", key, "Characters/X", "Portraits/X");
 
         private static string RoundTrip(string key)
         {
-            (string baseCategory, string weather, string where) = AppearanceCategory.Decompose(key);
-            return AppearanceCategory.Compose(baseCategory, weather ?? "Any", where ?? "Any");
+            (string baseCategory, string weather, string where) = CategoryKey.Decompose(key);
+            return CategoryKey.Compose(baseCategory, weather ?? "Any", where ?? "Any");
         }
 
         private static string ClassifySprite(string sprite, string condition = null) =>
-            AppearanceCategory.Classify(new CharacterAppearanceData
+            AppearanceClassifier.Classify(new CharacterAppearanceData
             {
                 Id = "test.id",
                 Condition = condition,
@@ -309,7 +300,7 @@ namespace NpcOutfitSelector.Tests
             });
 
         private static string Classify(string condition = null, bool indoors = true, bool outdoors = true, string id = "test.id") =>
-            AppearanceCategory.Classify(new CharacterAppearanceData
+            AppearanceClassifier.Classify(new CharacterAppearanceData
             {
                 Id = id,
                 Condition = condition,

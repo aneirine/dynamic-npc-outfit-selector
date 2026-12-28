@@ -1,0 +1,15 @@
+{
+  "SelectedOutfits": {
+    "Haley": {
+      "Winter": "pack.Haley.B",
+      "Casual": "pack.Haley.C"
+    },
+    "Alex": {
+      "Any::Wedding::Where_Saloon": "pack.Alex.Missing"
+    }
+  },
+  "MenuHotkey": "LeftShift + F9",
+  "SomeFutureSetting": {
+    "Enabled": true
+  }
+}

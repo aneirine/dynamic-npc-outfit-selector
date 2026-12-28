@@ -1,0 +1,16 @@
+{
+  "SelectedOutfits": {
+    "Emily": {
+      "Weather_Lightning::Spring": "pack.Emily.D",
+      "WEATHER_LIGHTNING::SPRING": "pack.Emily.D",
+      "Casual::rainy": "pack.Emily.C",
+      "Island::Rainy::Weather_Snowing": "pack.Emily.A",
+      "Island::Where_MyModPlace::Weather_Any": "Default",
+      "Island::Weather_GreenRain::Where_Town": "Default",
+      "Where_Town::Weather_GreenRain::Beach": "pack.Emily.D",
+      "Where_Saloon": "Default",
+      "Winter": "pack.Emily.B"
+    }
+  },
+  "MenuHotkey": "LeftShift + F9"
+}

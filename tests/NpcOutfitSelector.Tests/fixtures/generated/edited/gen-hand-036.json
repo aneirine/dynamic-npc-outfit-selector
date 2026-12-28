@@ -1,0 +1,20 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Fall::Where_Beach": "Default",
+      "wedding::where_outdoor::Rainy": "pack.Sam.C",
+      "Rainy::where_outdoor::wedding": "pack.Sam.Missing",
+      "Spring::Where_IslandSouth::rainy": "pack.Sam.C",
+      "SPRING::WHERE_ISLANDSOUTH::RAINY": "pack.Sam.B",
+      "where_mymodplace::rainy": "Default",
+      "Weather_Foggy::Where_Beach::Rainy": "pack.Sam.C",
+      "Luau::Weather_Sunny::Where_IslandSouth": "pack.Sam.B",
+      "Winter": "pack.Sam.B",
+      "Casual": "pack.Sam.C"
+    }
+  },
+  "MenuHotkey": "None",
+  "SomeFutureSetting": {
+    "Enabled": true
+  }
+}

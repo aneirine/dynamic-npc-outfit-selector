@@ -1,0 +1,15 @@
+{
+  "SelectedOutfits": {
+    "Nobody": {
+      "Fall": "pack.Nobody.Missing",
+      "weather_windy::Wedding": "pack.Nobody.A",
+      "Spring::weather_greenrain::weather_foggy": "pack.Nobody.B",
+      "Winter::Weather_Windy": "pack.Nobody.A",
+      "Where_MyModPlace::Summer::Weather_Any": "pack.Nobody.Missing",
+      "Spring::Weather_Lightning": "pack.Nobody.A",
+      "Winter": "pack.Nobody.B",
+      "Casual": "pack.Nobody.C"
+    }
+  },
+  "MenuHotkey": "LeftShift + F9"
+}

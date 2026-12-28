@@ -2364,6 +2364,38 @@
     "Haley: pack.Haley.D | sprite Characters/Haley_D | portrait Portraits/Haley_D | season - | condition - | precedence 0 | weight 3 | in/out True/True | island True",
     "Sam: NpcOutfitSelector.Force.Sam.Fall | sprite Characters/Sam | portrait Portraits/Sam | season - | condition SEASON Fall | precedence -5000016 | weight 1 | in/out True/True | island False"
   ],
+  "real-1.1.2-hand-edited.json": [
+    "Alex: pack.Alex.A | sprite Characters/Alex_A | portrait Portraits/Alex_A | season Summer | condition - | precedence -100 | weight 1 | in/out True/True | island False",
+    "Alex: pack.Alex.B | sprite Characters/Alex_B | portrait Portraits/Alex_B | season - | condition WEATHER Here Rain | precedence 0 | weight 1 | in/out True/True | island False",
+    "Alex: pack.Alex.C | sprite Characters/Alex_C | portrait (null) | season - | condition - | precedence 0 | weight 1 | in/out True/True | island False",
+    "Alex: pack.Alex.D | sprite Characters/Alex_D | portrait Portraits/Alex_D | season - | condition - | precedence 0 | weight 3 | in/out True/True | island True",
+    "Emily: pack.Emily.A | sprite Characters/Emily_A | portrait Portraits/Emily_A | season Summer | condition - | precedence -100 | weight 1 | in/out True/True | island False",
+    "Emily: pack.Emily.B | sprite Characters/Emily_B | portrait Portraits/Emily_B | season - | condition WEATHER Here Rain | precedence 0 | weight 1 | in/out True/True | island False",
+    "Emily: pack.Emily.C | sprite Characters/Emily_C | portrait (null) | season - | condition - | precedence 0 | weight 1 | in/out True/True | island False",
+    "Emily: pack.Emily.D | sprite Characters/Emily_D | portrait Portraits/Emily_D | season - | condition - | precedence 0 | weight 3 | in/out True/True | island True",
+    "Haley: NpcOutfitSelector.Force.Haley.Casual | sprite Mods/NpcOutfitSelector/LocalAssets/assets/Characters/Casual | portrait (null) | season - | condition - | precedence -5000008 | weight 1 | in/out True/True | island False",
+    "Haley: pack.Haley.A | sprite Characters/Haley_A | portrait Portraits/Haley_A | season Summer | condition - | precedence -100 | weight 1 | in/out True/True | island False",
+    "Haley: pack.Haley.B | sprite Characters/Haley_B | portrait Portraits/Haley_B | season - | condition WEATHER Here Rain | precedence 0 | weight 1 | in/out True/True | island False",
+    "Haley: pack.Haley.C | sprite Characters/Haley_C | portrait (null) | season - | condition - | precedence 0 | weight 1 | in/out True/True | island False",
+    "Haley: pack.Haley.D | sprite Characters/Haley_D | portrait Portraits/Haley_D | season - | condition - | precedence 0 | weight 3 | in/out True/True | island True",
+    "Sam: (Appearance null)"
+  ],
+  "real-1.1.2.json": [
+    "Alex: pack.Alex.A | sprite Characters/Alex_A | portrait Portraits/Alex_A | season Summer | condition - | precedence -100 | weight 1 | in/out True/True | island False",
+    "Alex: pack.Alex.B | sprite Characters/Alex_B | portrait Portraits/Alex_B | season - | condition WEATHER Here Rain | precedence 0 | weight 1 | in/out True/True | island False",
+    "Alex: pack.Alex.C | sprite Characters/Alex_C | portrait (null) | season - | condition - | precedence 0 | weight 1 | in/out True/True | island False",
+    "Alex: pack.Alex.D | sprite Characters/Alex_D | portrait Portraits/Alex_D | season - | condition - | precedence 0 | weight 3 | in/out True/True | island True",
+    "Emily: NpcOutfitSelector.Force.Emily.Winter | sprite Characters/Emily | portrait Portraits/Emily | season - | condition SEASON Winter | precedence -5000016 | weight 1 | in/out True/True | island False",
+    "Emily: pack.Emily.A | sprite Characters/Emily_A | portrait Portraits/Emily_A | season Summer | condition - | precedence -100 | weight 1 | in/out True/True | island False",
+    "Emily: pack.Emily.B | sprite Characters/Emily_B | portrait Portraits/Emily_B | season - | condition WEATHER Here Rain | precedence 0 | weight 1 | in/out True/True | island False",
+    "Emily: pack.Emily.C | sprite Characters/Emily_C | portrait (null) | season - | condition - | precedence 0 | weight 1 | in/out True/True | island False",
+    "Emily: pack.Emily.D | sprite Characters/Emily_D | portrait Portraits/Emily_D | season - | condition - | precedence 0 | weight 3 | in/out True/True | island True",
+    "Haley: pack.Haley.A | sprite Characters/Haley_A | portrait Portraits/Haley_A | season Summer | condition - | precedence -100 | weight 1 | in/out True/True | island False",
+    "Haley: pack.Haley.B | sprite Characters/Haley_B | portrait Portraits/Haley_B | season - | condition WEATHER Here Rain | precedence 0 | weight 1 | in/out True/True | island False",
+    "Haley: pack.Haley.C | sprite Characters/Haley_C | portrait (null) | season - | condition - | precedence 0 | weight 1 | in/out True/True | island False",
+    "Haley: pack.Haley.D | sprite Characters/Haley_D | portrait Portraits/Haley_D | season - | condition - | precedence 0 | weight 3 | in/out True/True | island True",
+    "Sam: (Appearance null)"
+  ],
   "real-hand-edited.json": [
     "Alex: pack.Alex.A | sprite Characters/Alex_A | portrait Portraits/Alex_A | season Summer | condition - | precedence -100 | weight 1 | in/out True/True | island False",
     "Alex: pack.Alex.B | sprite Characters/Alex_B | portrait Portraits/Alex_B | season - | condition WEATHER Here Rain | precedence 0 | weight 1 | in/out True/True | island False",

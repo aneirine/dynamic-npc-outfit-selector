@@ -1,0 +1,24 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Summer": "pack.Sam.C",
+      "Island": "pack.Sam.D",
+      "Winter": "pack.Sam.B",
+      "Casual": "pack.Sam.C"
+    },
+    "Nobody": {
+      "Island": "pack.Nobody.C"
+    },
+    "Haley": {
+      "Spring": "pack.Haley.C",
+      "Summer": "LocalAsset::Haley::Spring::NoSuchFile"
+    },
+    "Abigail": {
+      "Island": "pack.Abigail.Missing",
+      "Casual": "Default",
+      "Stardew Valley Fair": "Default",
+      "Spirit's Eve": "pack.Abigail.C"
+    }
+  },
+  "MenuHotkey": "F9"
+}

@@ -1,0 +1,17 @@
+{
+  "SelectedOutfits": {
+    "Alex": {
+      "Fall": "pack.Alex.D",
+      "Casual": "pack.Alex.C",
+      "Island": "pack.Alex.Missing",
+      "Luau": "LocalAsset::Alex::Fall::NoSuchFile",
+      "Winter": "pack.Alex.B"
+    },
+    "Abigail": {
+      "Stardew Valley Fair": "pack.Abigail.C",
+      "Island": "Default",
+      "Winter": "Default"
+    }
+  },
+  "MenuHotkey": "F9"
+}

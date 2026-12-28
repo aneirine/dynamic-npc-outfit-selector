@@ -6,34 +6,22 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>NpcOutfitSelector.Tests</AssemblyName>
     <RootNamespace>NpcOutfitSelector.Tests</RootNamespace>
-    <!-- No test framework on purpose: `dotnet run` here needs nothing but the SDK and the game,
-         which the mod itself already requires. Failures come back as a non-zero exit code. -->
-
-    <!-- This is a test runner, not a mod: don't copy it into Mods or zip it for release. -->
     <EnableModDeploy>false</EnableModDeploy>
     <EnableModZip>false</EnableModZip>
   </PropertyGroup>
 
-  <!-- Do NOT use `dotnet run` on this project. ModBuildConfig repoints the run command at SMAPI so
-       that F5 launches the game, and it imports after this file, so that cannot be overridden from
-       here. Build and execute the assembly instead — see tests/README.md. -->
-
+  <!-- Never `dotnet run` this: ModBuildConfig points that command at the game. See tests/README.md. -->
 
   <ItemGroup>
-    <!-- Only here for the game assembly references; the deploy steps are off above. -->
     <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.3.2" />
     <ProjectReference Include="..\..\NpcOutfitSelector.csproj" />
-    <!-- Shared with tests/Oracle-1.1.1, which builds the released 1.1.1 sources against it. -->
     <Compile Include="..\Shared\CompatScenario.cs" Link="Shared\CompatScenario.cs" />
 
-    <!-- SMAPI's own JSON reader, so config tests parse files exactly the way the game does. -->
     <Reference Include="Newtonsoft.Json" HintPath="$(GamePath)\smapi-internal\Newtonsoft.Json.dll" Private="false" />
     <Reference Include="SMAPI.Toolkit" HintPath="$(GamePath)\smapi-internal\SMAPI.Toolkit.dll" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Game assemblies are referenced but never copied beside a mod, since a mod runs inside the
-         game. Baking the resolved path in lets the runner load them at startup (see Program.cs). -->
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>GamePath</_Parameter1>
       <_Parameter2>$(GamePath)</_Parameter2>

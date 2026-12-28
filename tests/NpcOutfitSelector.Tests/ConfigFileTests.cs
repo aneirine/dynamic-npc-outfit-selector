@@ -7,9 +7,6 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // config.json as a player has it, read through the same path the mod uses in game: SMAPI's
-    // JSON reader and converters, then migration. A key passing here keeps what it *means* to the
-    // game, which is stricter than keeping its spelling or the number of keys.
     internal static class ConfigFileTests
     {
         public static void Run()
@@ -18,6 +15,8 @@ namespace NpcOutfitSelector.Tests
             RoundTrip("config-1.0.1.json");
             RoundTrip("config-1.1.0.json", expectUnchangedKeys: true);
             RoundTrip("config-1.1.1.json", expectUnchangedKeys: true);
+            RoundTrip("config-1.1.2.json", expectUnchangedKeys: true);
+            RoundTrip("config-1.1.2-hand-edited.json", expectUnchangedKeys: true);
 
             Assert.Section("Hand-edited configs keep every value, and what 1.1.1 did with them");
             RoundTrip("config-hand-edited.json");
@@ -32,18 +31,20 @@ namespace NpcOutfitSelector.Tests
             Drafts();
             ReadingNeverWrites();
             UnknownFieldsSurvive();
+            FieldNamesInAnotherCase();
             UnreadableFilesAreNeverReplaced();
             Backups();
             SettingsToKeep();
             EmptyFilesKeepTheBackup();
             RepeatedResetKeepsTheBackup();
             ReadOnlyFiles();
+            ResetOneNpc();
         }
 
-        // Every shape a released version wrote or a player hand-edited, old and new.
         private static readonly string[] ReleasedFixtures =
         {
             "config-1.0.1.json", "config-1.1.0.json", "config-1.1.1.json", "config-hand-edited.json",
+            "config-1.1.2.json", "config-1.1.2-hand-edited.json",
         };
 
         private static readonly (string Name, byte[] Bytes)[] EmptyContents =
@@ -54,8 +55,6 @@ namespace NpcOutfitSelector.Tests
             ("null", System.Text.Encoding.UTF8.GetBytes("null")),
         };
 
-        // What a save cut off by a crash or a full disk can leave behind. SMAPI reads each of
-        // these as "no file", so they load as a fresh config; the backup must outlive them.
         private static void EmptyFilesKeepTheBackup()
         {
             Assert.Section("An emptied config.json never takes the backup with it");
@@ -87,7 +86,7 @@ namespace NpcOutfitSelector.Tests
                     Assert.Equal($"{name}: a save still works", store.Save(store.Config), true);
                     Assert.Equal($"{name}: and leaves the backup as it was", File.ReadAllBytes(backup).SequenceEqual(goodBackup), true);
                     Assert.Equal($"{name}: the warning goes once saved", store.EmptyFileWarning, null);
-                    Assert.Equal($"{name}: the save reads back", Load(data, new FakeMonitor()).GetSelectedOutfitId("Haley", "Fall", null), "pack.New");
+                    Assert.Equal($"{name}: the save reads back", Load(data, new FakeMonitor()).GetOverride("Haley", "Fall"), "pack.New");
                 }
             }
 
@@ -104,7 +103,6 @@ namespace NpcOutfitSelector.Tests
                     store.Save(store.Config) && !File.Exists(Path.Combine(folder.Path, ConfigStore.BackupFileName)), true);
             }
 
-            // A backup with nothing in it is nothing to go back to.
             using (var folder = new TempFolder())
             {
                 var data = new FakeDataHelper(folder.Path);
@@ -116,7 +114,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // What a Reset or an emptied file would lose, so what earns a backup.
         private static void SettingsToKeep()
         {
             Assert.Section("What counts as settings worth a backup");
@@ -154,8 +151,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // GMCM's Default button resets, saves and reopens the page with no confirmation, in the
-        // same spot, so a double click is two resets.
         private static void RepeatedResetKeepsTheBackup()
         {
             Assert.Section("Reset twice still leaves the picks in config.before-reset.json");
@@ -192,11 +187,10 @@ namespace NpcOutfitSelector.Tests
 
                     File.Copy(beforeReset, path, overwrite: true);
                     Assert.Equal($"{fixture}: and putting it back restores this session's pick",
-                        Load(data, new FakeMonitor()).GetSelectedOutfitId("Haley", "Fall", null), "pack.ThisSession");
+                        Load(data, new FakeMonitor()).GetOverride("Haley", "Fall"), "pack.ThisSession");
                 }
             }
 
-            // Nothing picked, but a hotkey of the player's own: a Reset would lose it.
             using (var folder = new TempFolder())
             {
                 var data = new FakeDataHelper(folder.Path);
@@ -213,8 +207,84 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // Players set config.json read-only to stop SMAPI rewriting it. File.Copy would carry the
-        // flag over to the backup, and a read-only backup refuses every later copy.
+        private static void ResetOneNpc()
+        {
+            Assert.Section("Resetting one character changes only that character, and only on Save");
+            foreach ((string fixture, string npc) in new[]
+            {
+                ("config-1.1.1.json", "Haley"), ("config-1.1.2.json", "Abigail"), ("config-1.1.2-hand-edited.json", "Haley"),
+                ("config-hand-edited.json", "Alex"), ("config-1.0.1.json", "Emily"),
+            })
+            {
+                (FakeDataHelper data, TempFolder folder) = Open(fixture);
+                using (folder)
+                {
+                    string path = data.FullPath(ConfigStore.FileName);
+                    byte[] original = File.ReadAllBytes(path);
+                    JObject before = data.ReadJsonFile<JObject>(ConfigStore.FileName);
+                    var store = new ConfigStore(data, folder.Path, new FakeMonitor());
+                    store.Reload();
+                    string othersBefore = string.Join("|", EffectivePicks(store.Config).Where(p => p.Npc != npc));
+
+                    ModConfig draft = store.Config.Clone();
+                    Assert.Equal($"{fixture}: {npc} has picks to reset", draft.HasAnyPick(npc), true);
+                    draft.ResetNpc(npc);
+                    Assert.Equal($"{fixture}: the draft loses them", draft.HasAnyPick(npc), false);
+                    Assert.Equal($"{fixture}: the game's config doesn't", store.Config.HasAnyPick(npc), true);
+                    Assert.Equal($"{fixture}: nothing written before Save", File.ReadAllBytes(path).SequenceEqual(original), true);
+                    store.Reload();
+                    Assert.Equal($"{fixture}: a new visit (after Cancel) starts with them", store.Config.Clone().HasAnyPick(npc), true);
+
+                    Assert.Equal($"{fixture}: saved", store.Save(draft), true);
+                    JObject after = data.ReadJsonFile<JObject>(ConfigStore.FileName);
+                    var outfitsBefore = (JObject)before["SelectedOutfits"];
+                    var outfitsAfter = (JObject)after["SelectedOutfits"];
+                    Assert.Equal($"{fixture}: {npc} is gone from the file", outfitsAfter.ContainsKey(npc), false);
+                    Assert.Equal($"{fixture}: every other character kept as written",
+                        string.Join(", ", outfitsBefore.Properties().Where(p => p.Name != npc)
+                            .Where(p => !JToken.DeepEquals(p.Value, outfitsAfter[p.Name]) && !SameAfterBeachRename(p.Value, outfitsAfter[p.Name]))
+                            .Select(p => p.Name)), "");
+                    Assert.Equal($"{fixture}: and nobody added", outfitsAfter.Count, outfitsBefore.Properties().Count(p => p.Name != npc));
+                    Assert.Equal($"{fixture}: other fields kept",
+                        string.Join(", ", before.Properties().Where(p => p.Name != "SelectedOutfits" && p.Name != "MenuHotkey"
+                            && !JToken.DeepEquals(p.Value, after[p.Name])).Select(p => p.Name)), "");
+                    Assert.Equal($"{fixture}: backed up first", File.ReadAllBytes(Path.Combine(folder.Path, ConfigStore.BackupFileName)).SequenceEqual(original), true);
+
+                    store.Reload();
+                    Assert.Equal($"{fixture}: reloaded, the others apply as before",
+                        string.Join("|", EffectivePicks(store.Config).Where(p => p.Npc != npc)), othersBefore);
+                    Assert.Equal($"{fixture}: and {npc} has nothing", store.Config.HasAnyPick(npc), false);
+                }
+            }
+
+            (FakeDataHelper exact, TempFolder exactFolder) = Open("config-1.1.1.json");
+            using (exactFolder)
+            {
+                ModConfig draft = Load(exact, new FakeMonitor()).Clone();
+                draft.ResetNpc("haley");
+                draft.ResetNpc("Nobody");
+                Assert.Equal("another spelling of the name, or an NPC with no picks, changes nothing",
+                    string.Join("|", EffectivePicks(draft)), string.Join("|", EffectivePicks(Load(exact, new FakeMonitor()))));
+            }
+
+            (FakeDataHelper broken, TempFolder brokenFolder) = Open("config-malformed.json");
+            using (brokenFolder)
+            {
+                byte[] original = File.ReadAllBytes(broken.FullPath(ConfigStore.FileName));
+                var store = new ConfigStore(broken, brokenFolder.Path, new FakeMonitor());
+                store.Reload();
+                ModConfig draft = store.Config.Clone();
+                draft.ResetNpc("Haley");
+                Assert.Equal("an unreadable file: the reset's Save is refused", store.Save(draft), false);
+                Assert.Equal("and the file is untouched", File.ReadAllBytes(broken.FullPath(ConfigStore.FileName)).SequenceEqual(original), true);
+            }
+        }
+
+        private static bool SameAfterBeachRename(JToken before, JToken after) =>
+            before is JObject a && after is JObject b
+            && a.Properties().Select(p => $"{CategoryKey.RenameLegacyBase(p.Name)}={p.Value}")
+                .SequenceEqual(b.Properties().Select(p => $"{p.Name}={p.Value}"));
+
         private static void ReadOnlyFiles()
         {
             Assert.Section("A read-only config.json doesn't leave a read-only backup behind");
@@ -253,6 +323,7 @@ namespace NpcOutfitSelector.Tests
         private static readonly string[] AllFixtures =
         {
             "config-1.0.1.json", "config-1.1.0.json", "config-1.1.1.json", "config-hand-edited.json",
+            "config-1.1.2.json", "config-1.1.2-hand-edited.json",
             "config-null-values.json", "config-null-outfits.json", "config-empty-hotkey.json",
             "config-future-list.json", "config-malformed.json",
         };
@@ -264,9 +335,9 @@ namespace NpcOutfitSelector.Tests
             {
                 ModConfig config = Load(data, new FakeMonitor());
                 Assert.Equal("a null NPC table reads as empty", config.SelectedOutfits["Sam"].Count, 0);
-                Assert.Equal("a null outfit isn't an override", config.HasOverride("Emily", "Spring"), false);
-                Assert.Equal("and falls back to the natural pick", config.GetSelectedOutfitId("Emily", "Spring", "natural"), "natural");
-                Assert.Equal("the rest still applies", config.GetSelectedOutfitId("Emily", "Summer", "natural"), "pack.EmilySummer");
+                Assert.Equal("a null outfit isn't an override", config.GetOverride("Emily", "Spring") is not null, false);
+                Assert.Equal("and falls back to the natural pick", config.GetOverride("Emily", "Spring") ?? "natural", "natural");
+                Assert.Equal("the rest still applies", config.GetOverride("Emily", "Summer") ?? "natural", "pack.EmilySummer");
             }
 
             (data, folder) = Open("config-null-outfits.json");
@@ -284,8 +355,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // The menu edits a copy and only Save hands it back (A5), so the copy must share nothing
-        // the game reads.
         private static void Drafts()
         {
             Assert.Section("A menu draft is independent of the live config");
@@ -298,17 +367,15 @@ namespace NpcOutfitSelector.Tests
                 draft.SetSelectedOutfitId("Krobus", "Spring", "pack.Draft");
                 draft.ClearOverride("Sam", "Fall");
 
-                Assert.Equal("an edit to an NPC with picks", live.HasOverride("Haley", "Fall"), false);
+                Assert.Equal("an edit to an NPC with picks", live.GetOverride("Haley", "Fall") is not null, false);
                 Assert.Equal("an NPC new to the draft", live.SelectedOutfits.ContainsKey("Krobus"), false);
-                Assert.Equal("a cleared pick", live.GetSelectedOutfitId("Sam", "Fall", null), "Default");
+                Assert.Equal("a cleared pick", live.GetOverride("Sam", "Fall"), "Default");
                 Assert.Equal("the copy starts out equal", string.Join("|", EffectivePicks(Load(data, new FakeMonitor()).Clone())),
                     string.Join("|", EffectivePicks(live)));
                 Assert.Equal("and carries the hotkey", live.Clone().MenuHotkey.ToString(), "F9");
             }
         }
 
-        // A3: SMAPI's ReadConfig wrote the file back on every read, which the mod did on launch,
-        // each day, and once per NPC when the menu opened.
         private static void ReadingNeverWrites()
         {
             Assert.Section("Reading config.json never changes it");
@@ -345,7 +412,6 @@ namespace NpcOutfitSelector.Tests
                 Assert.Equal("no file: and doesn't back up the defaults", File.Exists(Path.Combine(missingFolder.Path, ConfigStore.BackupFileName)), false);
             }
 
-            // Reading a file that's there, however it looks, never creates one.
             foreach ((string name, byte[] bytes) in EmptyContents)
             {
                 using var folder = new TempFolder();
@@ -355,8 +421,6 @@ namespace NpcOutfitSelector.Tests
                 Assert.Equal($"{name}: not replaced by the defaults", File.ReadAllBytes(data.FullPath(ConfigStore.FileName)).SequenceEqual(bytes), true);
             }
 
-            // Saving a file that holds only the known fields writes exactly what 1.1.1's
-            // Helper.WriteConfig wrote, so nothing about the file's look changes for old users.
             (FakeDataHelper released, TempFolder releasedFolder) = Open("config-1.1.1.json");
             using (releasedFolder)
             {
@@ -388,7 +452,50 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // A2: a failed read used to become an empty config that the next save wrote over the file.
+        private static void FieldNamesInAnotherCase()
+        {
+            Assert.Section("Hand-typed field names in another case are updated, not doubled");
+            using var folder = new TempFolder();
+            var data = new FakeDataHelper(folder.Path);
+            string path = data.FullPath(ConfigStore.FileName);
+
+            File.WriteAllText(path, "{ \"selectedoutfits\": { \"Haley\": { \"Spring\": \"a\" } }, \"menuhotkey\": \"F8\" }");
+            var store = new ConfigStore(data, folder.Path, new FakeMonitor());
+            store.Reload();
+            ModConfig edited = store.Config.Clone();
+            edited.SetSelectedOutfitId("Haley", "Spring", "b");
+            store.Save(edited);
+            Assert.Equal("fields in the file", string.Join(",", JObject.Parse(File.ReadAllText(path)).Properties().Select(p => p.Name)), "selectedoutfits,menuhotkey");
+            store.Reload();
+            Assert.Equal("the new pick", store.Config.GetOverride("Haley", "Spring"), "b");
+            Assert.Equal("the hotkey", store.Config.MenuHotkey.ToString(), "F8");
+
+            File.WriteAllText(path, "{ \"SelectedOutfits\": { \"Haley\": { \"Spring\": \"a\" } }, \"selectedoutfits\": { \"Haley\": { \"Spring\": \"b\" } } }");
+            store.Reload();
+            Assert.Equal("with both, the last one counts", store.Config.GetOverride("Haley", "Spring"), "b");
+            edited = store.Config.Clone();
+            edited.SetSelectedOutfitId("Haley", "Spring", "c");
+            store.Save(edited);
+            store.Reload();
+            Assert.Equal("and is the one a save updates", store.Config.GetOverride("Haley", "Spring"), "c");
+
+            foreach (string written in new[]
+            {
+                "{ \"SelectedOutfits\": {}, \"selectedoutfits\": { \"Haley\": { \"Spring\": \"a\" } } }",
+                "{ \"MenuHotkey\": \"F9\", \"menuhotkey\": \"F8\" }",
+            })
+            {
+                using var doubled = new TempFolder();
+                var doubledData = new FakeDataHelper(doubled.Path);
+                File.WriteAllText(doubledData.FullPath(ConfigStore.FileName), written);
+                var fresh = new ConfigStore(doubledData, doubled.Path, new FakeMonitor());
+                fresh.Reload();
+                fresh.Save(new ModConfig(), isReset: true);
+                Assert.Equal("a doubled field still earns a backup", File.ReadAllText(doubledData.FullPath(ConfigStore.BackupFileName)), written);
+                Assert.Equal("and a reset one", File.ReadAllText(doubledData.FullPath(ConfigStore.ResetBackupFileName)), written);
+            }
+        }
+
         private static void UnreadableFilesAreNeverReplaced()
         {
             Assert.Section("A file that can't be read is never replaced");
@@ -412,7 +519,6 @@ namespace NpcOutfitSelector.Tests
                     Assert.Equal($"{fixture}: no backup to point at", store.RestoreHint, "");
                 }
 
-                // With a backup beside it, the log and the menu notice say how to go back to it.
                 foreach (string backupFixture in new[] { "config-1.0.1.json", "config-1.1.1.json" })
                 {
                     (FakeDataHelper withBackup, TempFolder withBackupFolder) = Open(fixture);
@@ -491,7 +597,7 @@ namespace NpcOutfitSelector.Tests
                 Assert.Equal("Reset emptied the live file", Load(data, new FakeMonitor()).SelectedOutfits.Count, 0);
 
                 File.Copy(beforeReset, path, overwrite: true);
-                Assert.Equal("renaming it back undoes the reset", Load(data, new FakeMonitor()).GetSelectedOutfitId("Haley", "Fall", null), "pack.Second");
+                Assert.Equal("renaming it back undoes the reset", Load(data, new FakeMonitor()).GetOverride("Haley", "Fall"), "pack.Second");
 
                 var nextSession = new ConfigStore(data, folder.Path, new FakeMonitor());
                 nextSession.Reload();
@@ -516,8 +622,6 @@ namespace NpcOutfitSelector.Tests
             return store.Config;
         }
 
-        // load -> migrate -> save -> load -> migrate. Checked two ways: nothing in the file is lost,
-        // and every pick does in game what 1.1.1 made it do.
         private static void RoundTrip(string fixture, bool expectUnchangedKeys = false)
         {
             using var folder = new TempFolder();
@@ -536,7 +640,7 @@ namespace NpcOutfitSelector.Tests
 
             List<Pick> missing = written
                 .Where(p => !saved.Any(s => s.Npc == p.Npc && s.Value == p.Value
-                    && (s.Key == p.Key || s.Key == AppearanceCategory.RenameLegacyBase(p.Key))))
+                    && (s.Key == p.Key || s.Key == CategoryKey.RenameLegacyBase(p.Key))))
                 .ToList();
             foreach (Pick pick in missing)
             {
@@ -572,8 +676,6 @@ namespace NpcOutfitSelector.Tests
                 string.Join("|", saved.Select(p => $"{p.Npc}/{p.Key}={p.Value}")));
         }
 
-        // Captured from the 1.1.1 build reading config-hand-edited.json (its load-time migration),
-        // so the test's own model of 1.1.1 below is checked against the real thing once.
         private static void HandEditedMatchesTheReleasedBuild()
         {
             using var folder = new TempFolder();
@@ -599,18 +701,16 @@ namespace NpcOutfitSelector.Tests
                 "\"Any::Weather_Sunny\" / \"Spring::Rainy\" / \"Beach\"");
         }
 
-        // 1.1.0 and 1.1.1's load-time migration, as it was: each key rewritten into
-        // EffectiveKey's form, and on a collision the key already in that form wins, else the
-        // first. Kept here as the reference the current code must match.
+        // 1.1.1's migration as it was: don't update it with the mod.
         private static List<Pick> AsReleasedBuildApplied(List<Pick> written)
         {
             var result = new List<Pick>();
             foreach (IGrouping<string, Pick> npc in written.GroupBy(p => p.Npc))
             {
                 var byCategory = npc.ToDictionary(p => p.Key, p => p.Value);
-                foreach (string key in byCategory.Keys.Where(k => AppearanceCategory.EffectiveKey(k) != k).ToList())
+                foreach (string key in byCategory.Keys.Where(k => CategoryKey.EffectiveKey(k) != k).ToList())
                 {
-                    string canonical = AppearanceCategory.EffectiveKey(key);
+                    string canonical = CategoryKey.EffectiveKey(key);
                     string outfitId = byCategory[key];
                     byCategory.Remove(key);
                     if (!byCategory.ContainsKey(canonical))
@@ -623,10 +723,9 @@ namespace NpcOutfitSelector.Tests
             return result;
         }
 
-        // What a key does once it reaches the game, which is what a player would notice changing.
         internal static string Meaning(string key)
         {
-            CharacterAppearanceData entry = AppearanceCategory.BuildForcedEntry("test.id", key, "S", "P");
+            CharacterAppearanceData entry = AppearanceEntryBuilder.BuildForcedEntry("test.id", key, "S", "P");
             return $"precedence {entry.Precedence}, condition {entry.Condition ?? "(none)"}, "
                 + $"in/out {entry.Indoors}/{entry.Outdoors}, island {entry.IsIslandAttire}";
         }
@@ -636,7 +735,6 @@ namespace NpcOutfitSelector.Tests
             public override string ToString() => $"{this.Npc}: [{Meaning(this.Key)}] = {this.Value ?? "(null)"}";
         }
 
-        // The file as it is on disk, read without the model so nothing in the reader can hide a loss.
         internal static List<Pick> ReadPicks(FakeDataHelper data)
         {
             var picks = new List<Pick>();

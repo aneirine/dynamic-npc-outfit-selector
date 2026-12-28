@@ -1,0 +1,15 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Island": "pack.Sam.D",
+      "Dance of the Moonlight Jellies": "pack.Sam.Missing",
+      "Winter": "pack.Sam.B",
+      "Spring": "pack.Sam.A",
+      "Casual": "pack.Sam.C"
+    },
+    "Alex": {
+      "Island": "Default"
+    }
+  },
+  "MenuHotkey": "F9"
+}

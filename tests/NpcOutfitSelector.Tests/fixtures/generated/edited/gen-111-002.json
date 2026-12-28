@@ -1,0 +1,26 @@
+{
+  "SelectedOutfits": {
+    "Emily": {
+      "Island::Weather_Raining::Where_Town": "pack.Emily.D",
+      "Island::Weather_GreenRain": "pack.Emily.B",
+      "Where_MyModPlace": "pack.Emily.A",
+      "Winter": "pack.Emily.B",
+      "Casual": "pack.Emily.C"
+    },
+    "Alex": {
+      "Fall": "pack.Alex.D",
+      "Weather_Raining": "pack.Alex.C",
+      "Island::Weather_Snowing": "LocalAsset::Alex::Fall::NoSuchFile",
+      "Weather_Lightning": "pack.Alex.A"
+    },
+    "Nobody": {
+      "Fall::Weather_Foggy": "pack.Nobody.Missing",
+      "Summer::Weather_Raining": "Default"
+    },
+    "Haley": {
+      "Island::Weather_Snowing": "pack.Haley.B",
+      "Winter::Weather_Snowing::Where_MyModPlace": "Default"
+    }
+  },
+  "MenuHotkey": "F9"
+}

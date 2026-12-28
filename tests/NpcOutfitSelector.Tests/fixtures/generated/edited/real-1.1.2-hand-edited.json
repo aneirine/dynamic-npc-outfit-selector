@@ -1,0 +1,21 @@
+{
+  "SelectedOutfits": {
+    "Alex": {
+      "Beach": "pack.AlexLegacyIsland",
+      "Island": "pack.AlexIsland",
+      "Island::Weather_Sunny": "pack.AlexLegacyIslandSun",
+      "Island::Where_Indoor": "pack.AlexLegacyIslandIndoor",
+      "Weather_Sunny::Beach": "pack.AlexNotABase",
+      "Winter": "pack.Alex.B",
+      "Casual": "pack.Alex.C"
+    }
+  },
+  "MenuHotkey": "F10",
+  "SomeFutureSetting": {
+    "Enabled": true,
+    "Names": [
+      "a",
+      "b"
+    ]
+  }
+}

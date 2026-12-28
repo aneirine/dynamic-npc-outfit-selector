@@ -2,28 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using StardewModdingAPI;
 using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector
 {
-    internal sealed class LocalAssetFile
-    {
-        public string NpcName;
-        public string RawCondition;
-        public string RelativePath; // relative to this mod's own folder
-    }
+    internal sealed record LocalAssetScan(Dictionary<string, List<CharacterAppearanceData>> Options, List<string> Warnings);
 
-    // Scans this mod's own assets/Characters and assets/Portraits folders for player-dropped PNGs
-    // named "{NpcName}_{Condition}.png", at any subfolder depth — for players with loose sprite
-    // sheets but no Content Patcher pack of their own.
+    internal sealed record LocalAssetFile(string NpcName, string RawCondition, string RelativePath);
+
     internal static class LocalAssetScanner
     {
-        public static List<LocalAssetFile> ScanFolder(
+        private static List<LocalAssetFile> ScanFolder(
             string modFolderPath,
             string subfolder,
             IReadOnlyList<string> knownNpcNames,
-            IMonitor monitor)
+            List<string> warnings)
         {
             string root = Path.Combine(modFolderPath, "assets", subfolder);
             var results = new List<LocalAssetFile>();
@@ -32,7 +25,7 @@ namespace NpcOutfitSelector
                 return results;
             }
 
-            // Longest name first, so e.g. "Mister Qi" isn't shadowed by a shorter accidental match.
+            // Longest first: one NPC's name can start with another's.
             List<string> namesByLength = knownNpcNames.OrderByDescending(n => n.Length).ToList();
             var seenBasenames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -42,126 +35,73 @@ namespace NpcOutfitSelector
 
                 if (!seenBasenames.Add(basename))
                 {
-                    monitor.Log(
+                    warnings.Add(
                         $"Skipping duplicate local asset filename '{basename}.png' — a file with that "
-                        + $"exact name was already found elsewhere under assets/{subfolder}/.",
-                        LogLevel.Warn);
+                        + $"exact name was already found elsewhere under assets/{subfolder}/.");
                     continue;
                 }
 
-                string matchedNpc = null;
-                string condition = null;
-                foreach (string npcName in namesByLength)
+                string npcName = namesByLength.FirstOrDefault(
+                    name => basename.StartsWith(FileNameOf(name) + "_", StringComparison.OrdinalIgnoreCase));
+                if (npcName is null)
                 {
-                    string normalizedNpc = npcName.Replace(" ", "");
-                    if (basename.StartsWith(normalizedNpc + "_", StringComparison.OrdinalIgnoreCase))
-                    {
-                        matchedNpc = npcName;
-                        condition = basename.Substring(normalizedNpc.Length + 1);
-                        break;
-                    }
-                }
-
-                if (matchedNpc is null)
-                {
-                    monitor.Log(
+                    warnings.Add(
                         $"Skipping '{basename}.png' under assets/{subfolder}/ — its name doesn't start "
-                        + "with a known NPC name followed by '_' (expected e.g. 'Haley_Spring.png').",
-                        LogLevel.Warn);
+                        + "with a known NPC name followed by '_' (expected e.g. 'Haley_Spring.png').");
                     continue;
                 }
 
-                results.Add(new LocalAssetFile
-                {
-                    NpcName = matchedNpc,
-                    RawCondition = condition,
-                    RelativePath = Path.GetRelativePath(modFolderPath, filePath).Replace('\\', '/'),
-                });
+                results.Add(new LocalAssetFile(
+                    npcName,
+                    basename.Substring(FileNameOf(npcName).Length + 1),
+                    Path.GetRelativePath(modFolderPath, filePath).Replace('\\', '/')));
             }
 
             return results;
         }
 
-        // Turns the scanned files into pickable appearance entries, pairing each sprite with the
-        // portrait named for the same condition. Portraits are optional, so a missing one is null
-        // rather than a skipped entry.
-        public static Dictionary<string, List<CharacterAppearanceData>> BuildOptions(
-            string modFolderPath, IReadOnlyList<string> knownNpcNames, IMonitor monitor)
+        private static string FileNameOf(string npcName) => npcName.Replace(" ", "");
+
+        public static LocalAssetScan Scan(string modFolderPath, IReadOnlyList<string> knownNpcNames)
         {
-            List<LocalAssetFile> spriteFiles = ScanFolder(modFolderPath, "Characters", knownNpcNames, monitor);
-            List<LocalAssetFile> portraitFiles = ScanFolder(modFolderPath, "Portraits", knownNpcNames, monitor);
+            var warnings = new List<string>();
+            List<LocalAssetFile> sprites = ScanFolder(modFolderPath, "Characters", knownNpcNames, warnings);
+            Dictionary<string, string> portraits = ScanFolder(modFolderPath, "Portraits", knownNpcNames, warnings)
+                .ToDictionary(PairingKey, file => ToAssetName(file.RelativePath), StringComparer.OrdinalIgnoreCase);
 
-            var portraitAssetByKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (LocalAssetFile portraitFile in portraitFiles)
-            {
-                portraitAssetByKey[$"{portraitFile.NpcName}::{portraitFile.RawCondition}"] =
-                    ToAssetName(portraitFile.RelativePath);
-            }
-
-            var result = new Dictionary<string, List<CharacterAppearanceData>>(StringComparer.OrdinalIgnoreCase);
-            foreach (LocalAssetFile spriteFile in spriteFiles)
-            {
-                string category = AppearanceCategory.NormalizeLocalCondition(spriteFile.RawCondition);
-                portraitAssetByKey.TryGetValue(
-                    $"{spriteFile.NpcName}::{spriteFile.RawCondition}", out string portraitAsset);
-
-                CharacterAppearanceData entry = AppearanceCategory.BuildLocalEntry(
-                    id: $"{AppearanceConstants.LocalAssetIdPrefix}{spriteFile.NpcName}::{category}::{spriteFile.RawCondition}",
-                    category: category,
-                    sprite: ToAssetName(spriteFile.RelativePath),
-                    portrait: portraitAsset);
-
-                if (!result.TryGetValue(spriteFile.NpcName, out List<CharacterAppearanceData> list))
-                {
-                    list = new List<CharacterAppearanceData>();
-                    result[spriteFile.NpcName] = list;
-                }
-                list.Add(entry);
-            }
-
-            return result;
+            Dictionary<string, List<CharacterAppearanceData>> options = sprites
+                .GroupBy(sprite => sprite.NpcName, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    npc => npc.Key,
+                    npc => npc.Select(sprite => ToOutfit(sprite, portraits.GetValueOrDefault(PairingKey(sprite)))).ToList(),
+                    StringComparer.OrdinalIgnoreCase);
+            return new LocalAssetScan(options, warnings);
         }
 
-        // A saved pick of one of these files, by exact Id or else by NPC and file name. The Id
-        // also embeds a guess at the condition, which 1.1.0 changed for season files with a
-        // weather or place, so a 1.0.1 pick of such a file only matches the second way. The
-        // file name alone is unique, since the scan skips duplicates.
-        public static CharacterAppearanceData FindSaved(IEnumerable<CharacterAppearanceData> options, string savedId)
+        private static string PairingKey(LocalAssetFile file) => $"{file.NpcName}::{file.RawCondition}";
+
+        private static CharacterAppearanceData ToOutfit(LocalAssetFile sprite, string portrait)
         {
-            List<CharacterAppearanceData> list = options.ToList();
-            CharacterAppearanceData exact = list.FirstOrDefault(a => a.Id == savedId);
-            if (exact is not null || !TryParseId(savedId, out string npcName, out string rawCondition))
+            string category = AppearanceClassifier.CategoryFromFileName(sprite.RawCondition);
+            return AppearanceEntryBuilder.BuildLocalEntry(
+                id: new LocalAssetId(sprite.NpcName, category, sprite.RawCondition).ToString(),
+                category: category,
+                sprite: ToAssetName(sprite.RelativePath),
+                portrait: portrait);
+        }
+
+        // A 1.0.1 pick can carry an older guess at the category, so the file name decides.
+        public static CharacterAppearanceData FindSaved(IReadOnlyCollection<CharacterAppearanceData> options, string savedId)
+        {
+            CharacterAppearanceData exact = options.FirstOrDefault(option => option.Id == savedId);
+            if (exact is not null || !LocalAssetId.TryParse(savedId, out LocalAssetId saved))
             {
                 return exact;
             }
-
-            return list.FirstOrDefault(a =>
-                TryParseId(a.Id, out string optionNpc, out string optionRaw)
-                && optionNpc.Equals(npcName, StringComparison.OrdinalIgnoreCase)
-                && optionRaw.Equals(rawCondition, StringComparison.OrdinalIgnoreCase));
+            return options.FirstOrDefault(option => LocalAssetId.TryParse(option.Id, out LocalAssetId id) && id.IsSameFile(saved));
         }
 
-        // "LocalAsset::{npc}::{category}::{rawCondition}"; the category may itself contain "::".
-        private static bool TryParseId(string id, out string npcName, out string rawCondition)
-        {
-            npcName = rawCondition = null;
-            if (id?.StartsWith(AppearanceConstants.LocalAssetIdPrefix, StringComparison.Ordinal) != true)
-            {
-                return false;
-            }
-
-            string[] parts = id.Split(AppearanceConstants.KeySeparator);
-            if (parts.Length < 4)
-            {
-                return false;
-            }
-
-            npcName = parts[1];
-            rawCondition = parts[^1];
-            return true;
-        }
-
-        public static string ToAssetName(string relativePath) =>
+        private static string ToAssetName(string relativePath) =>
             AppearanceConstants.LocalAssetPathPrefix + Path.ChangeExtension(relativePath, null);
     }
 }

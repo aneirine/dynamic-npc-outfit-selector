@@ -1,0 +1,10 @@
+{
+  "SelectedOutfits": {
+    "Emily": {
+      "Casual::Where_Outdoor": "pack.Emily.D",
+      "Winter": "pack.Emily.B",
+      "Casual": "pack.Emily.C"
+    }
+  },
+  "MenuHotkey": "LeftShift + F9"
+}

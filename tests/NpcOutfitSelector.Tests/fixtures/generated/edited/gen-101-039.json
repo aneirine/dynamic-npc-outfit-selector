@@ -1,0 +1,11 @@
+{
+  "SelectedOutfits": {
+    "Sam": {
+      "Spring": "Default",
+      "Casual": "pack.Sam.C",
+      "Island": "Default",
+      "Winter": "pack.Sam.B"
+    }
+  },
+  "MenuHotkey": "F9"
+}

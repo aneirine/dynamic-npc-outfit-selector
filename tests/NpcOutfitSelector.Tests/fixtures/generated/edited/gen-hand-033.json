@@ -1,0 +1,19 @@
+{
+  "SelectedOutfits": {
+    "Alex": {
+      "Weather_Windy::Casual": "pack.Alex.A",
+      "Any::Wedding::Weather_Raining": "LocalAsset::Alex::Beach::BeachFull_remake",
+      "Any::Wedding::Weather_Raining::Where_Any": "LocalAsset::Alex::Fall::NoSuchFile",
+      "island::where_town::weather_lightning::Weather_Any": "pack.Alex.C",
+      "Weather_Any::Festival of Ice": "pack.Alex.D",
+      "Festival of Ice::Weather_Any": "LocalAsset::Alex::Fall::NoSuchFile",
+      "Weather_Raining::Weather_Raining": "LocalAsset::Alex::Fall::NoSuchFile",
+      "Winter": "pack.Alex.B",
+      "Casual": "pack.Alex.C"
+    }
+  },
+  "MenuHotkey": "F9",
+  "SomeFutureSetting": {
+    "Enabled": true
+  }
+}
