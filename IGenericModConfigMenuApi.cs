@@ -34,12 +34,8 @@ namespace NpcOutfitSelector
             Func<string, string> formatChoice = null,
             string fieldId = null);
 
-        // Fires live on any field change — unlike AddBoolOption/AddTextOption's setValue, which
-        // GMCM only invokes once on Save.
         void OnFieldChanged(IManifest mod, Action<string, object> onChange);
 
-        // Replaces the currently-open menu with a freshly built one reading the mod's current
-        // option list — GMCM's own menu Table is otherwise immutable once constructed.
         void OpenModMenu(IManifest mod);
 
         void AddComplexOption(
@@ -57,11 +53,10 @@ namespace NpcOutfitSelector
             string fieldId = null);
     }
 
-    // Asked for on its own, so a GMCM without it leaves the rest of the API working. When no
-    // mod's page is open it returns false, or true with mod null: GMCM 1.16 does the latter on
-    // its keybinds page, so check mod, not just the result.
+    // Separate, so a GMCM without this method keeps the rest of the API working.
     public interface IGenericModConfigMenuCurrentMenuApi
     {
+        // mod is null on GMCM's shared keybinds page.
         bool TryGetCurrentMenu(out IManifest mod, out string page);
     }
 }

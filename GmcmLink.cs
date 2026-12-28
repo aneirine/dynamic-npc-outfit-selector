@@ -19,12 +19,11 @@ namespace NpcOutfitSelector
             this.manifest = manifest;
         }
 
-        // Null until GMCM has loaded, or when it isn't installed.
         public IGenericModConfigMenuApi Api => this.registry.GetApi<IGenericModConfigMenuApi>(GmcmId);
 
         public static bool IsGmcmMenu(IClickableMenu menu) => menu?.GetType().Name.Contains("ModConfigMenu") == true;
 
-        // Null when this GMCM version has no way to tell.
+        // Null when this GMCM version can't tell.
         public bool? IsOwnPageOpen()
         {
             var api = this.registry.GetApi<IGenericModConfigMenuCurrentMenuApi>(GmcmId);

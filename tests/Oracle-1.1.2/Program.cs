@@ -10,13 +10,9 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Oracle
 {
-    // Runs config files through the released 1.1.2 code and records what it handed the game.
-    // ConfigStore, ForcedEntries and the rest are compiled from the 1.1.2 sources (see the
-    // .csproj); in 1.1.2 those two already are the mod's load and Data/Characters edit, so this
-    // only calls them the way ModEntry does. Don't "fix" anything here: being 1.1.2 is the point.
+    // Calls the released 1.1.2 the way it called itself: don't fix anything here.
     internal static class Program
     {
-        // dotnet NpcOutfitSelector.Oracle112.dll <folder of configs> <output.json>
         private static int Main(string[] args)
         {
             string gamePath = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -46,7 +42,6 @@ namespace NpcOutfitSelector.Oracle
             return 0;
         }
 
-        // 1.1.2 ModEntry: ReloadConfig on first use, then the Data/Characters edit.
         private static List<string> Describe112(FakeDataHelper data, string folder)
         {
             try

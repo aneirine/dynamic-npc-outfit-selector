@@ -7,9 +7,6 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // config.json as a player has it, read through the same path the mod uses in game: SMAPI's
-    // JSON reader and converters, then migration. A key passing here keeps what it *means* to the
-    // game, which is stricter than keeping its spelling or the number of keys.
     internal static class ConfigFileTests
     {
         public static void Run()
@@ -44,7 +41,6 @@ namespace NpcOutfitSelector.Tests
             ResetOneNpc();
         }
 
-        // Every shape a released version wrote or a player hand-edited, old and new.
         private static readonly string[] ReleasedFixtures =
         {
             "config-1.0.1.json", "config-1.1.0.json", "config-1.1.1.json", "config-hand-edited.json",
@@ -59,8 +55,6 @@ namespace NpcOutfitSelector.Tests
             ("null", System.Text.Encoding.UTF8.GetBytes("null")),
         };
 
-        // What a save cut off by a crash or a full disk can leave behind. SMAPI reads each of
-        // these as "no file", so they load as a fresh config; the backup must outlive them.
         private static void EmptyFilesKeepTheBackup()
         {
             Assert.Section("An emptied config.json never takes the backup with it");
@@ -109,7 +103,6 @@ namespace NpcOutfitSelector.Tests
                     store.Save(store.Config) && !File.Exists(Path.Combine(folder.Path, ConfigStore.BackupFileName)), true);
             }
 
-            // A backup with nothing in it is nothing to go back to.
             using (var folder = new TempFolder())
             {
                 var data = new FakeDataHelper(folder.Path);
@@ -121,7 +114,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // What a Reset or an emptied file would lose, so what earns a backup.
         private static void SettingsToKeep()
         {
             Assert.Section("What counts as settings worth a backup");
@@ -159,8 +151,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // GMCM's Default button resets, saves and reopens the page with no confirmation, in the
-        // same spot, so a double click is two resets.
         private static void RepeatedResetKeepsTheBackup()
         {
             Assert.Section("Reset twice still leaves the picks in config.before-reset.json");
@@ -201,7 +191,6 @@ namespace NpcOutfitSelector.Tests
                 }
             }
 
-            // Nothing picked, but a hotkey of the player's own: a Reset would lose it.
             using (var folder = new TempFolder())
             {
                 var data = new FakeDataHelper(folder.Path);
@@ -218,12 +207,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // Players set config.json read-only to stop SMAPI rewriting it. File.Copy would carry the
-        // flag over to the backup, and a read-only backup refuses every later copy.
-        // The per-character reset button (1.1.3) only edits the menu's draft. Save writes it like
-        // any other edit, so the 1.1.2 guarantees hold: nothing written without Save, the file
-        // backed up first, unknown fields and every other character kept, and nothing saved over
-        // a file that couldn't be read.
         private static void ResetOneNpc()
         {
             Assert.Section("Resetting one character changes only that character, and only on Save");
@@ -297,7 +280,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // A lone 1.0.1 Beach base is renamed to Island on load, as in 1.1.1 and 1.1.2.
         private static bool SameAfterBeachRename(JToken before, JToken after) =>
             before is JObject a && after is JObject b
             && a.Properties().Select(p => $"{CategoryKey.RenameLegacyBase(p.Name)}={p.Value}")
@@ -373,8 +355,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // The menu edits a copy and only Save hands it back (A5), so the copy must share nothing
-        // the game reads.
         private static void Drafts()
         {
             Assert.Section("A menu draft is independent of the live config");
@@ -396,8 +376,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // A3: SMAPI's ReadConfig wrote the file back on every read, which the mod did on launch,
-        // each day, and once per NPC when the menu opened.
         private static void ReadingNeverWrites()
         {
             Assert.Section("Reading config.json never changes it");
@@ -434,7 +412,6 @@ namespace NpcOutfitSelector.Tests
                 Assert.Equal("no file: and doesn't back up the defaults", File.Exists(Path.Combine(missingFolder.Path, ConfigStore.BackupFileName)), false);
             }
 
-            // Reading a file that's there, however it looks, never creates one.
             foreach ((string name, byte[] bytes) in EmptyContents)
             {
                 using var folder = new TempFolder();
@@ -444,8 +421,6 @@ namespace NpcOutfitSelector.Tests
                 Assert.Equal($"{name}: not replaced by the defaults", File.ReadAllBytes(data.FullPath(ConfigStore.FileName)).SequenceEqual(bytes), true);
             }
 
-            // Saving a file that holds only the known fields writes exactly what 1.1.1's
-            // Helper.WriteConfig wrote, so nothing about the file's look changes for old users.
             (FakeDataHelper released, TempFolder releasedFolder) = Open("config-1.1.1.json");
             using (releasedFolder)
             {
@@ -477,7 +452,6 @@ namespace NpcOutfitSelector.Tests
             }
         }
 
-        // A2: a failed read used to become an empty config that the next save wrote over the file.
         private static void FieldNamesInAnotherCase()
         {
             Assert.Section("Hand-typed field names in another case are updated, not doubled");
@@ -529,7 +503,6 @@ namespace NpcOutfitSelector.Tests
                     Assert.Equal($"{fixture}: no backup to point at", store.RestoreHint, "");
                 }
 
-                // With a backup beside it, the log and the menu notice say how to go back to it.
                 foreach (string backupFixture in new[] { "config-1.0.1.json", "config-1.1.1.json" })
                 {
                     (FakeDataHelper withBackup, TempFolder withBackupFolder) = Open(fixture);
@@ -633,8 +606,6 @@ namespace NpcOutfitSelector.Tests
             return store.Config;
         }
 
-        // load -> migrate -> save -> load -> migrate. Checked two ways: nothing in the file is lost,
-        // and every pick does in game what 1.1.1 made it do.
         private static void RoundTrip(string fixture, bool expectUnchangedKeys = false)
         {
             using var folder = new TempFolder();
@@ -689,8 +660,6 @@ namespace NpcOutfitSelector.Tests
                 string.Join("|", saved.Select(p => $"{p.Npc}/{p.Key}={p.Value}")));
         }
 
-        // Captured from the 1.1.1 build reading config-hand-edited.json (its load-time migration),
-        // so the test's own model of 1.1.1 below is checked against the real thing once.
         private static void HandEditedMatchesTheReleasedBuild()
         {
             using var folder = new TempFolder();
@@ -716,9 +685,7 @@ namespace NpcOutfitSelector.Tests
                 "\"Any::Weather_Sunny\" / \"Spring::Rainy\" / \"Beach\"");
         }
 
-        // 1.1.0 and 1.1.1's load-time migration, as it was: each key rewritten into
-        // EffectiveKey's form, and on a collision the key already in that form wins, else the
-        // first. Kept here as the reference the current code must match.
+        // 1.1.1's migration as it was: don't update it with the mod.
         private static List<Pick> AsReleasedBuildApplied(List<Pick> written)
         {
             var result = new List<Pick>();
@@ -740,7 +707,6 @@ namespace NpcOutfitSelector.Tests
             return result;
         }
 
-        // What a key does once it reaches the game, which is what a player would notice changing.
         internal static string Meaning(string key)
         {
             CharacterAppearanceData entry = AppearanceEntryBuilder.BuildForcedEntry("test.id", key, "S", "P");
@@ -753,7 +719,6 @@ namespace NpcOutfitSelector.Tests
             public override string ToString() => $"{this.Npc}: [{Meaning(this.Key)}] = {this.Value ?? "(null)"}";
         }
 
-        // The file as it is on disk, read without the model so nothing in the reader can hide a loss.
         internal static List<Pick> ReadPicks(FakeDataHelper data)
         {
             var picks = new List<Pick>();

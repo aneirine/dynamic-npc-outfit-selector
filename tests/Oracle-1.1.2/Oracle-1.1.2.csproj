@@ -31,7 +31,6 @@
     <Compile Include="$(ReleasedSource)\ConfigStore.cs" />
     <Compile Include="$(ReleasedSource)\ForcedEntries.cs" />
     <Compile Include="$(ReleasedSource)\LocalAssetScanner.cs" />
-    <!-- Helper.Data as SMAPI implements it, the same fake the tests use. -->
     <Compile Include="..\NpcOutfitSelector.Tests\SmapiFakes.cs" />
   </ItemGroup>
 

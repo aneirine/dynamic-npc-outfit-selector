@@ -2,7 +2,6 @@ using StardewModdingAPI.Utilities;
 
 namespace NpcOutfitSelector
 {
-    // What the menu edits. The game only ever sees the store's saved config.
     internal sealed class ConfigDraft
     {
         private readonly ConfigStore store;
@@ -40,7 +39,6 @@ namespace NpcOutfitSelector
             return this.store.Save(this.Current.Clone(), wasReset);
         }
 
-        // For GMCM's shared keybinds page, which saves this mod too but shows nothing except the hotkey.
         public bool SaveHotkeyOnly()
         {
             KeybindList hotkey = this.Current.MenuHotkey;

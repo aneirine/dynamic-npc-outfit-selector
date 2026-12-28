@@ -5,16 +5,10 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector
 {
-    // Turns the saved picks into the appearance entries injected into Data/Characters. Separate
-    // from the asset event so the result can be checked without the game's content pipeline.
     internal static class ForcedEntries
     {
-        // Marks entries this injects to force a choice; filtered out of the grid so a forced entry
-        // doesn't show up as a duplicate of its source.
         public const string IdPrefix = "NpcOutfitSelector.Force.";
 
-        // Returns a note for every pick left out because another one applies at exactly the same
-        // time (see LeaveOutTies).
         public static List<string> Apply(
             IDictionary<string, CharacterData> data,
             ModConfig config,
@@ -74,10 +68,7 @@ namespace NpcOutfitSelector
             return notes;
         }
 
-        // Two forced entries with the same Precedence and the same conditions are a coin flip in
-        // game (ChooseAppearance picks among them by day-seeded random). Only the first in
-        // CompareForTie order stays. Entries that differ in anything the game checks are left
-        // alone, so a config without such a tie gets exactly what 1.1.2 gave it.
+        // The game picks between equal entries at random each day.
         private static void LeaveOutTies(
             string npcName,
             List<CharacterAppearanceData> appearance,
@@ -102,8 +93,7 @@ namespace NpcOutfitSelector
             }
         }
 
-        // What decides whether the game considers an entry. Conditions compare ignoring case, as
-        // SEASON, WEATHER and LOCATION_NAME do in game; an IS_EVENT id is matched exactly there.
+        // The game matches IS_EVENT ids exactly and everything else ignoring case.
         private static string TieKey(CharacterAppearanceData entry)
         {
             string condition = entry.Condition is null

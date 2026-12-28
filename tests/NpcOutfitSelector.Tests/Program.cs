@@ -7,10 +7,7 @@ namespace NpcOutfitSelector.Tests
 {
     internal static class Program
     {
-        // The game's assemblies are referenced but deliberately not copied next to a mod, since a
-        // mod runs inside the game. A standalone runner has to find them itself, and the handler
-        // must be in place before any game type is touched — hence the split from the test classes,
-        // whose method bodies are only JITted once they are called.
+        // No game types in this class: they load before the resolver below is in place.
         private static int Main(string[] args)
         {
             string gamePath = Assembly.GetExecutingAssembly()
@@ -24,7 +21,6 @@ namespace NpcOutfitSelector.Tests
                 return 1;
             }
 
-            // SMAPI's own dependencies live in smapi-internal rather than beside the game.
             string[] probePaths = { gamePath, Path.Combine(gamePath, "smapi-internal") };
 
             AppDomain.CurrentDomain.AssemblyResolve += (_, args) =>

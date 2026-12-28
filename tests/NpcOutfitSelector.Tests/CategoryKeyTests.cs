@@ -4,9 +4,6 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // Category keys go into players' config.json and can never be respelled after release, so these
-    // cover the format itself, the priority that resolves between keys, and — separately — that
-    // everything 1.0.1 could have written still means exactly what it did.
     internal static class CategoryKeyTests
     {
         public static void Run()
@@ -49,9 +46,6 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("no SEASON clause", Forced("Weather_Sunny").Condition, "WEATHER Target Sun");
         }
 
-        // Both axes are open-ended: other mods add maps, and WeatherCondition.Weather in
-        // Data/LocationContexts is a plain string, so they can add weather IDs too. The axis prefix
-        // is what lets an unfamiliar value through instead of being read as the other axis.
         private static void UnknownValues()
         {
             Assert.Section("Unknown values pass through to the game");
@@ -69,8 +63,6 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("modded weather still scores as weather", Score("Spring::Weather_RedRain"), 18);
         }
 
-        // A tie is not survivable: ChooseAppearance gathers every entry at the lowest Precedence and
-        // picks among them by day-seeded weighted random, so two keys on one score is a coin flip.
         private static void Priority()
         {
             Assert.Section("Every reachable key scores uniquely");
@@ -119,8 +111,6 @@ namespace NpcOutfitSelector.Tests
                 Score("Spring") > Score("Weather_Sunny::Where_Beach"));
         }
 
-        // Keys that tie or differ only by case (B4, B5). 1.1.3 settles real ties in ForcedEntries;
-        // the scores themselves are unchanged, since they decide everything else.
         private static void CurrentTies()
         {
             Assert.Section("Keys that score alike (ForcedEntries settles real ties, see PriorityTests)");
@@ -176,8 +166,6 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("a pack naming a location",
                 Classify(condition: "SEASON Summer, LOCATION_NAME Here Town"), "Summer::Where_Town");
 
-            // The beach look is recognised by the game's "_Beach" texture convention. Matching it
-            // as a substring used to sweep in any outfit with "beach" in its name.
             Assert.Section("The beach texture suffix, not any mention of beach");
             Assert.Equal("a beach sprite", ClassifySprite("Characters/Haley_Beach"), "Island");
             Assert.Equal("case insensitive", ClassifySprite("Characters/Haley_beach"), "Island");
@@ -253,7 +241,6 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("clearing removes every twin", handEdited.SelectedOutfits["Haley"].Count, 0);
         }
 
-        // Everything below is a key or value 1.0.1 could have written. None of it may change meaning.
         private static void BackwardCompatibility()
         {
             Assert.Section("1.0.1 keys keep their exact spelling and meaning");
@@ -273,10 +260,8 @@ namespace NpcOutfitSelector.Tests
             Assert.True("legacy Beach still island attire", Forced("Beach").IsIslandAttire);
             Assert.Equal("legacy Beach has no condition", Forced("Beach").Condition, null);
 
-            // Local-asset Ids are stored as *values* in shipped configs, so their spelling is frozen.
             Assert.Section("1.0.1 local-asset Ids still resolve");
             Assert.Equal("beach asset", Classify(id: "LocalAsset::Haley::Beach::Beach"), "Island");
-            // Its sprite has no "_Beach" suffix, so the category has to come from the Id instead.
             Assert.Equal("beach asset with a longer name",
                 AppearanceClassifier.Classify(new CharacterAppearanceData
                 {
@@ -287,7 +272,6 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("a key inside the Id",
                 Classify(id: "LocalAsset::Alex::Winter::Weather_Snowing::Winter_Snowing"), "Winter::Weather_Snowing");
 
-            // The fixture files themselves are read through the real load path in ConfigFileTests.
         }
 
         private static string Compose(string baseCategory, string weather, string where) =>

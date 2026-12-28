@@ -9,24 +9,7 @@ using StardewModdingAPI.Utilities;
 
 namespace NpcOutfitSelector
 {
-    // Everything that touches config.json on disk, kept apart from ModEntry so it can be tested
-    // through SMAPI's own JSON reader without a running game.
-    //
-    // Reading an existing file never writes it: SMAPI's ReadConfig writes the file straight back,
-    // which deletes any field this version doesn't know. Only a missing file is created, with the
-    // defaults, as 1.1.1 did. Saving merges the known fields into the file as it is on disk, so
-    // those fields survive, and is refused while the file can't be read, since an empty config
-    // would otherwise replace it.
-    //
-    // Backups sit beside config.json:
-    //   config.backup.json        the file before this session first wrote to it
-    //   config.before-reset.json  the file right before the latest Reset that had settings to lose
-    // Neither is overwritten by a file with nothing to keep in it (see HasSettingsToKeep), so an
-    // emptied config.json (a crash mid-write, a full disk, two Resets in a row) can't take the
-    // last good copy with it.
-    //
-    // Writes stay in place (SMAPI truncates and rewrites the file). Don't switch to a temp file
-    // plus rename or File.Replace: Vortex keeps a hard link on config.json, and a rename breaks it.
+    // No ReadConfig (it rewrites the file on read) and no temp file plus rename (it breaks Vortex's hard link).
     internal sealed class ConfigStore
     {
         public const string FileName = "config.json";
@@ -47,24 +30,17 @@ namespace NpcOutfitSelector
             this.monitor = monitor;
         }
 
-        // The last config read or saved successfully. A failed read keeps the previous one in play.
         public ModConfig Config { get; private set; } = new();
 
-        // Why the latest read failed, or null if it didn't.
         public string LoadError { get; private set; }
 
-        // Set when config.json exists but holds nothing (0 bytes, blanks, NUL bytes or null) while
-        // config.backup.json has settings in it: most likely a write that was cut off.
         public string EmptyFileWarning { get; private set; }
 
-        // A sentence pointing at config.backup.json when it holds settings worth going back to,
-        // else "". Cached, since the menu asks for it on every frame it draws the notice.
         public string RestoreHint { get; private set; } = "";
 
-        // Also lists NPCs whose picks are gone by now: they need repainting too.
+        // Includes NPCs whose picks were removed: they need repainting too.
         public IReadOnlyCollection<string> NpcsPickedThisSession => this.npcsPickedThisSession;
 
-        // Asset loads use this, so a file that can't be read isn't retried and logged on each one.
         public void EnsureRead()
         {
             if (!this.wasRead)
@@ -97,9 +73,7 @@ namespace NpcOutfitSelector
             this.LoadError = null;
             this.EmptyFileWarning = null;
 
-            // SMAPI's reader returns null both for a missing file and for one with no content, so
-            // only File.Exists can tell them apart. A missing file is safe to create; an empty one
-            // is left alone, since the backup may be the only copy of what it held.
+            // SMAPI returns null for an empty file too. Don't overwrite that one: the player may still restore it.
             if (loaded is null)
             {
                 if (!File.Exists(path))
@@ -182,8 +156,7 @@ namespace NpcOutfitSelector
                 this.RefreshRestoreHint();
             }
 
-            // A plain serializer, so another mod's global Newtonsoft defaults can't reshape the
-            // output. The hotkey is written as its string, as SMAPI's own converter does.
+            // Its own serializer, because other mods can change Newtonsoft's global defaults.
             SetField(file, nameof(ModConfig.SelectedOutfits), JObject.FromObject(config.SelectedOutfits, new JsonSerializer()));
             SetField(file, nameof(ModConfig.MenuHotkey), config.MenuHotkey is null ? JValue.CreateNull() : new JValue(config.MenuHotkey.ToString()));
 
@@ -222,8 +195,6 @@ namespace NpcOutfitSelector
             }
         }
 
-        // Something a Reset, or a file emptied by a cut-off write, would lose: a picked outfit or
-        // a hotkey other than the default. A shape this version can't read counts as something.
         internal static bool HasSettingsToKeep(JObject file)
         {
             if (file is null)
@@ -243,7 +214,6 @@ namespace NpcOutfitSelector
             return hasPicks || HasCustomHotkey(file);
         }
 
-        // Missing means the default applies; null or "" turn the hotkey off, which a Reset undoes.
         private static bool HasCustomHotkey(JObject file)
         {
             JToken hotkey = file.GetValue(nameof(ModConfig.MenuHotkey), StringComparison.OrdinalIgnoreCase);
@@ -267,8 +237,7 @@ namespace NpcOutfitSelector
                 : "";
         }
 
-        // File.Copy carries the read-only flag over, and a read-only backup would then refuse
-        // every later copy, which blocks saving for good.
+        // File.Copy keeps the read-only flag, which would block every later backup.
         private static void CopyBackup(string from, string to)
         {
             ClearReadOnly(to);
@@ -284,8 +253,6 @@ namespace NpcOutfitSelector
             }
         }
 
-        // What 1.1.1 did on first launch through ReadConfig, so a player without GMCM has a file
-        // to edit. Only ever for a missing file.
         private void CreateDefaultFile(string path)
         {
             try

@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace NpcOutfitSelector
 {
-    // Key format: Base[::Weather_x][::Where_x]. Keys live in players' config.json forever.
+    // Base[::Weather_x][::Where_x], saved in players' config.json forever.
     internal static class CategoryKey
     {
         public static string Compose(string baseCategory, string weather, string where)
@@ -112,7 +112,7 @@ namespace NpcOutfitSelector
             return score;
         }
 
-        // The game compares these conditions ignoring case, except IS_EVENT ids, which it matches exactly.
+        // The game matches IS_EVENT ids exactly and everything else ignoring case.
         public static bool IsSameSlot(string effectiveA, string effectiveB)
         {
             if (effectiveA == effectiveB)

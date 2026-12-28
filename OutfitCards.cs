@@ -8,7 +8,6 @@ namespace NpcOutfitSelector
 {
     internal sealed record OutfitCard(CharacterAppearanceData Outfit, Rectangle Preview)
     {
-        // Without an Id there is nothing to save, so such an outfit is only shown.
         public bool IsSelectable => this.Outfit is null || !string.IsNullOrWhiteSpace(this.Outfit.Id);
 
         public bool IsNoOverride => this.Outfit is null;

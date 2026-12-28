@@ -6,9 +6,6 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // From a saved pick to the entry the game actually evaluates: which sprite and portrait, at
-    // what Precedence, under what Condition. This is the edit OnAssetRequested makes to
-    // Data/Characters, run against a hand-built copy of it.
     internal static class ForcedEntryTests
     {
         private const string LocalBeachId = "LocalAsset::Haley::Beach::Beach";
@@ -109,8 +106,6 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("an unknown NPC isn't added", data.ContainsKey("Nobody"), false);
         }
 
-        // Each fixture against a copy of the game data that has every outfit it names, then one
-        // that has none of them: only Default and custom PNGs can still apply.
         private static void EveryFixture()
         {
             Assert.Section("Every pick in every loadable fixture becomes one forced entry");

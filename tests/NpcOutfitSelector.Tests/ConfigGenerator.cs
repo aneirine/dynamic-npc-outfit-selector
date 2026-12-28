@@ -8,11 +8,7 @@ using NpcOutfitSelector.Compat;
 
 namespace NpcOutfitSelector.Tests
 {
-    // Writes fixtures/generated: old/ holds configs in the shapes released versions wrote or a
-    // player could hand-edit, new/ the same configs after a Save by the current code. Run with
-    // `--generate <fixtures/generated>`, then run tests/Oracle-1.1.1 over both folders.
-    // Keys are spelled out here rather than built with the mod's helpers, so a change to those
-    // helpers can't quietly change the inputs too.
+    // Keys are spelled out, so a change to the mod's helpers can't change the inputs too.
     internal static class ConfigGenerator
     {
         private const int Seed = 11_2;
@@ -56,18 +52,14 @@ namespace NpcOutfitSelector.Tests
                 }
             }
 
-            // The real fixtures too, as they are.
             foreach (string fixture in new[] { "config-1.0.1.json", "config-1.1.0.json", "config-1.1.1.json", "config-hand-edited.json", "config-1.1.2.json", "config-1.1.2-hand-edited.json" })
             {
                 File.Copy(ConfigFileTests.FixturePath(fixture), Path.Combine(oldDir, "real-" + fixture.Substring("config-".Length)));
             }
 
-            // A 1.0.1 pick of a custom PNG with a weather in its name: the Id 1.0.1 saved no
-            // longer matches the file's, which 1.1.1 dropped and 1.1.2 finds by file name.
             Write(Path.Combine(oldDir, "known-fix-101-png.json"), "1.0.1 Id for Haley_Winter_Snowing_Outdoor.png (fixed in 1.1.2).",
                 new JObject { ["SelectedOutfits"] = new JObject { ["Haley"] = new JObject
                 {
-                    // Last, so its forced entry is the one at the head of Haley's list.
                     ["Summer"] = "pack.Haley.A",
                     ["Winter"] = "LocalAsset::Haley::Winter::Winter_Snowing_Outdoor",
                 } } });
@@ -85,8 +77,6 @@ namespace NpcOutfitSelector.Tests
             GenerateEdited(dir);
         }
 
-        // edited/: each config in old/ after a few menu edits and a Save by the current code, so
-        // tests/Oracle-1.1.2 can show what going back to 1.1.2 does with a file 1.1.3 wrote.
         public static void GenerateEdited(string dir)
         {
             string editedDir = Path.Combine(dir, "edited");
@@ -122,7 +112,6 @@ namespace NpcOutfitSelector.Tests
                     {
                         byCategory[key] = Value(random, npc);
                     }
-                    // A second spelling of a key already there: both slots are filled.
                     if (shape == "hand" && random.Next(4) == 0)
                     {
                         string twin = Twin(random, key);
@@ -217,7 +206,6 @@ namespace NpcOutfitSelector.Tests
             return string.Join("::", segments);
         }
 
-        // Another spelling a player might use for the same slot.
         private static string Twin(Random random, string key)
         {
             string[] segments = key.Split("::");

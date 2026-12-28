@@ -12,12 +12,9 @@ namespace NpcOutfitSelector
     {
         public string NpcName;
         public string RawCondition;
-        public string RelativePath; // relative to this mod's own folder
+        public string RelativePath;
     }
 
-    // Scans this mod's own assets/Characters and assets/Portraits folders for player-dropped PNGs
-    // named "{NpcName}_{Condition}.png", at any subfolder depth — for players with loose sprite
-    // sheets but no Content Patcher pack of their own.
     internal static class LocalAssetScanner
     {
         private static List<LocalAssetFile> ScanFolder(
@@ -33,7 +30,7 @@ namespace NpcOutfitSelector
                 return results;
             }
 
-            // Longest name first, so e.g. "Mister Qi" isn't shadowed by a shorter accidental match.
+            // Longest first: one NPC's name can start with another's.
             List<string> namesByLength = knownNpcNames.OrderByDescending(n => n.Length).ToList();
             var seenBasenames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -81,9 +78,6 @@ namespace NpcOutfitSelector
             return results;
         }
 
-        // Turns the scanned files into pickable appearance entries, pairing each sprite with the
-        // portrait named for the same condition. Portraits are optional, so a missing one is null
-        // rather than a skipped entry.
         public static LocalAssetScan Scan(string modFolderPath, IReadOnlyList<string> knownNpcNames)
         {
             var warnings = new List<string>();

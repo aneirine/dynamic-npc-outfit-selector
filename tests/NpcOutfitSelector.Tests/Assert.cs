@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 namespace NpcOutfitSelector.Tests
 {
-    // Minimal harness. Everything it reports is a plain value comparison, so a failure prints what
-    // was expected next to what happened rather than just a stack trace.
     internal static class Assert
     {
         private static readonly List<string> Failures = new();

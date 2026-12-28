@@ -9,19 +9,10 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // The released 1.1.1 as the reference, not a model of it. Every config in
-    // fixtures/generated/old was run through the 1.1.1 sources by tests/Oracle-1.1.1, and what
-    // that build handed the game is in expected-1.1.1.json. The current code has to hand the game
-    // exactly the same, from the old file and from the file it saves (fixtures/generated/new),
-    // and 1.1.1 reading that saved file has to as well (expected-1.1.1-on-new.json), so going
-    // back to 1.1.1 after a save changes nothing either. The same again against the released
-    // 1.1.2 (tests/Oracle-1.1.2), which also reads files this version saved after menu edits.
     internal static class CompatTests
     {
         private static string Dir => Path.Combine(AppContext.BaseDirectory, "fixtures", "generated");
 
-        // Fixes announced in the 1.1.2 changelog: 1.1.1 silently dropped these picks. Each entry
-        // is the line the current code adds that 1.1.1 didn't.
         private static readonly Dictionary<string, string[]> KnownFixes = new()
         {
             ["known-fix-101-png.json"] = new[]
@@ -95,11 +86,6 @@ namespace NpcOutfitSelector.Tests
             AgainstReleased112(cases);
         }
 
-        // The released 1.1.2 (tests/Oracle-1.1.2, built from tag 1.1.2) on the same configs, on the
-        // files this version saves (new/), and on files it saves after menu edits (edited/: one
-        // character reset, a Winter and a Casual pick, a Spring pick cleared). 1.1.2 must read
-        // every file this version writes, and give the same outfits, so going back to 1.1.2 is
-        // safe; real ties are the one allowed difference, and only in this version's favour.
         private static void AgainstReleased112(string[] cases)
         {
             Assert.Section("Generated configs: the released 1.1.2 and this version, both ways");
@@ -147,8 +133,6 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("edited file: 1.1.2 gives the same outfits", Report(downgradeEdited), 0);
         }
 
-        // The edits each file in edited/ went through, done the way the menu does them: on a copy
-        // of the loaded config, handed to ConfigStore.Save. NPCs are taken in file order.
         internal static JObject RunEdited(string configPath)
         {
             using var folder = new TempFolder();
@@ -179,8 +163,6 @@ namespace NpcOutfitSelector.Tests
             return store.Save(draft) ? ReadJson(data.FullPath(ConfigStore.FileName)) : null;
         }
 
-        // Load through ConfigStore as the game does, apply, and save the result once the way the
-        // menu's Save does.
         internal static (List<string> Described, JObject Saved) RunCurrent(string configPath)
         {
             using var folder = new TempFolder();
@@ -207,7 +189,6 @@ namespace NpcOutfitSelector.Tests
             {
                 return reference;
             }
-            // Each one was the last forced entry inserted for its NPC, so it heads that NPC's list.
             var result = new List<string>(reference);
             foreach (string line in added.Reverse())
             {
@@ -218,10 +199,6 @@ namespace NpcOutfitSelector.Tests
             return result;
         }
 
-        // With currentAgainstReleased, the one deliberate change of 1.1.3 (P3-9) is allowed: where 1.1.1 handed
-        // the game forced entries it could only pick between at random (same NPC, Precedence and
-        // conditions), exactly one of them must be left. Every other line must still match 1.1.1
-        // exactly and in order, so a config without such a tie gets the very same entries.
         private static void Compare(string label, List<string> actual, List<string> want, List<string> failures, bool currentAgainstReleased = false)
         {
             if (currentAgainstReleased)
@@ -269,9 +246,6 @@ namespace NpcOutfitSelector.Tests
         private static readonly List<string> settledConfigs = new();
         private static int settledEntries;
 
-        // Forced entries of one NPC that the game can only pick between at random. Read from the
-        // description lines alone, so this doesn't lean on the code under test. SEASON, WEATHER
-        // and LOCATION_NAME compare ignoring case in game; IS_EVENT matches exactly.
         internal static List<HashSet<string>> TieGroups(List<string> lines) =>
             lines
                 .Where(line => line.Contains(": " + ForcedEntries.IdPrefix, StringComparison.Ordinal))

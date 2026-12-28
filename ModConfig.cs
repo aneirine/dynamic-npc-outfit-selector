@@ -7,18 +7,11 @@ namespace NpcOutfitSelector
 {
     public class ModConfig
     {
-        // npcName -> (category key -> chosen appearance Id). This shape is what 1.0.1 wrote and
-        // must stay loadable; see AppearanceConstants for the key syntax. Keys are kept as the
-        // player wrote them; everything that acts on them goes through GetEffectivePicks.
+        // NPC -> category key -> outfit Id, the saved format since 1.0.1.
         public Dictionary<string, Dictionary<string, string>> SelectedOutfits { get; set; } = new();
 
-        // Opens this mod's config page directly while playing. Set to "" to disable.
         public KeybindList MenuHotkey { get; set; } = KeybindList.Parse("F9");
 
-        // Each key read the way 1.1.1 read it (CategoryKey.EffectiveKey). When several
-        // keys read the same, the one 1.1.1 kept applies: the key already in that form, else the
-        // first in the file. The others stay in the file but do nothing. Values may be null. Keys
-        // that differ only in case are still separate here; ForcedEntries settles which applies.
         public Dictionary<string, string> GetEffectivePicks(string npcName)
         {
             var picks = new Dictionary<string, string>();
@@ -34,8 +27,6 @@ namespace NpcOutfitSelector
             return picks;
         }
 
-        // The outfit picked for the slot this category names, or null. Keys that differ only in
-        // case fill one slot; the one shown is the one the game uses (see ForcedEntries).
         public string GetOverride(string npcName, string category)
         {
             string key = this.SlotKey(npcName, category);
@@ -47,7 +38,6 @@ namespace NpcOutfitSelector
 
         public bool HasOverride(string npcName, string category) => this.GetOverride(npcName, category) is not null;
 
-        // Every key that fills this slot goes, so a hand-written twin or case variant can't take over.
         public void ClearOverride(string npcName, string category)
         {
             if (this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) && byCategory is not null)
@@ -59,8 +49,6 @@ namespace NpcOutfitSelector
             }
         }
 
-        // Staged in memory only; the menu's save callback writes it to disk. A key that already
-        // fills this slot keeps its spelling.
         public void SetSelectedOutfitId(string npcName, string category, string outfitId)
         {
             if (!this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) || byCategory is null)
@@ -72,8 +60,6 @@ namespace NpcOutfitSelector
             byCategory[this.SlotKey(npcName, category, includeEmpty: true) ?? category] = outfitId;
         }
 
-        // Drops every pick for one character, staged in memory like any other edit. Only that
-        // exact name goes: another spelling is a different entry in Data/Characters.
         public void ResetNpc(string npcName) => this.SelectedOutfits.Remove(npcName);
 
         public bool HasAnyPick(string npcName) =>
@@ -81,9 +67,6 @@ namespace NpcOutfitSelector
             && byCategory is not null
             && byCategory.Values.Any(outfitId => outfitId is not null);
 
-        // The key, as written, that the menu reads and writes for this slot: among the keys that
-        // apply (see EffectiveSources) and fill it, the first with a pick in CompareForTie order.
-        // includeEmpty also accepts one whose value is null, so a pick reuses its spelling.
         private string SlotKey(string npcName, string category, bool includeEmpty = false)
         {
             if (!this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) || byCategory is null)
@@ -107,7 +90,6 @@ namespace NpcOutfitSelector
             MenuHotkey = this.MenuHotkey,
         };
 
-        // A hand-edited null crashed 1.1.1 on load. Either one means "nothing picked".
         public void RepairNulls()
         {
             this.SelectedOutfits ??= new();
@@ -117,9 +99,6 @@ namespace NpcOutfitSelector
             }
         }
 
-        // Renames a 1.0.1 "Beach" base to "Island", the spelling the menu writes, as 1.1.1 did
-        // on load. Skipped when another key already fills that slot: both stay and 1.1.1's winner
-        // keeps applying. Returns a warning for every key left doing nothing.
         public List<string> MigrateLegacyKeys()
         {
             var warnings = new List<string>();
@@ -155,7 +134,7 @@ namespace NpcOutfitSelector
             return warnings;
         }
 
-        // Pairs of (key as written, key as read) for the keys that apply, in file order.
+        // 1.1.1's rule for duplicates: the key already in canonical form wins, else the first in the file.
         private static IEnumerable<(string Key, string Effective)> EffectiveSources(Dictionary<string, string> byCategory)
         {
             var winners = new Dictionary<string, string>();
@@ -173,8 +152,7 @@ namespace NpcOutfitSelector
                 .Where(pair => winners[pair.Effective] == pair.Key);
         }
 
-        // Dictionary order is file order, which decides which twin applies, so a rename must not
-        // move the key to the end.
+        // File order decides which duplicate applies.
         private static void RenameKeepingOrder(Dictionary<string, string> byCategory, string from, string to)
         {
             List<KeyValuePair<string, string>> entries = byCategory.ToList();

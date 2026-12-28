@@ -2,7 +2,7 @@ using System;
 
 namespace NpcOutfitSelector
 {
-    // "LocalAsset::{npc}::{category}::{condition as in the file name}", saved in config.json.
+    // LocalAsset::{npc}::{category}::{condition as in the file name}, saved in players' config.json forever.
     internal readonly record struct LocalAssetId(string NpcName, string Category, string RawCondition)
     {
         private const string Prefix = "LocalAsset::";

@@ -5,11 +5,6 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // Which outfit the game can pick on a given day, for configs with two custom categories,
-    // Other, case variants and keys with no base (P1-7). The game gathers every entry at the
-    // lowest Precedence whose conditions hold and picks among them by day-seeded weighted random,
-    // so more than one candidate here is a coin flip in game. 1.1.2 left those coin flips in; the
-    // lines marked "1.1.2:" say what it did, and 1.1.3 settles them (P3-9, decision D2).
     internal static class PriorityTests
     {
         public static void Run()
@@ -40,7 +35,6 @@ namespace NpcOutfitSelector.Tests
         {
             Assert.Section("Two custom categories");
             ModConfig config = Picks(("Casual", "pack.A"), ("Wedding", "pack.B"));
-            // 1.1.2: "Casual=pack.A | Wedding=pack.B"
             Assert.Equal("one applies every day, alphabetically first", Candidates(config, Day.SummerSunTown), "Casual=pack.A");
             Assert.Equal("whatever the file order", Candidates(Picks(("Wedding", "pack.B"), ("Casual", "pack.A")), Day.SummerSunTown), "Casual=pack.A");
             Assert.Equal("a season still beats both", Candidates(Picks(("Casual", "pack.A"), ("Wedding", "pack.B"), ("Summer", "pack.C")), Day.SummerSunTown), "Summer=pack.C");
@@ -49,10 +43,8 @@ namespace NpcOutfitSelector.Tests
 
             Assert.Section("A custom category and Other");
             Assert.Equal("Other alone applies every day, as before", Candidates(Picks(("Other", "pack.A")), Day.WinterSnowSaloon), "Other=pack.A");
-            // 1.1.2: "Casual=pack.B | Other=pack.A"
             Assert.Equal("with Casual, Casual wins", Candidates(Picks(("Other", "pack.A"), ("Casual", "pack.B")), Day.SummerSunTown), "Casual=pack.B");
             Assert.Equal("Other loses even to a name after it", Candidates(Picks(("Other", "pack.A"), ("Wedding", "pack.B")), Day.SummerSunTown), "Wedding=pack.B");
-            // 1.1.2: "Casual::Where_Indoor=pack.B | Other::Where_Indoor=pack.A"
             Assert.Equal("narrowed the same way",
                 Candidates(Picks(("Other::Where_Indoor", "pack.A"), ("Casual::Where_Indoor", "pack.B")), Day.WinterSnowSaloon),
                 "Casual::Where_Indoor=pack.B");
@@ -74,18 +66,14 @@ namespace NpcOutfitSelector.Tests
         private static void CaseVariants()
         {
             Assert.Section("Case variants of one key");
-            // 1.1.2: "Winter=pack.B | winter=pack.A"
             Assert.Equal("winter and Winter: the menu's spelling wins",
                 Candidates(Picks(("winter", "pack.A"), ("Winter", "pack.B")), Day.WinterSnowSaloon), "Winter=pack.B");
-            // 1.1.2: "Winter::Weather_Snowing=pack.A | winter::Weather_snowing=pack.B"
             Assert.Equal("a narrowed pair",
                 Candidates(Picks(("Winter::Weather_Snowing", "pack.A"), ("winter::weather_snowing", "pack.B")), Day.WinterSnowSaloon),
                 "Winter::Weather_Snowing=pack.A");
-            // 1.1.2: "Summer::Where_Town=pack.A | Summer::Where_town=pack.B"
             Assert.Equal("a place in two spellings",
                 Candidates(Picks(("Summer::Where_town", "pack.B"), ("Summer::Where_Town", "pack.A")), Day.SummerSunTown),
                 "Summer::Where_Town=pack.A");
-            // 1.1.2: "Casual=pack.B | casual=pack.A"
             Assert.Equal("a custom category in two spellings",
                 Candidates(Picks(("casual", "pack.A"), ("Casual", "pack.B")), Day.SummerSunTown), "Casual=pack.B");
             Assert.Equal("neither in the menu's spelling",
@@ -117,7 +105,6 @@ namespace NpcOutfitSelector.Tests
         {
             Assert.Section("The menu and a hand-typed lower-case key");
             ModConfig config = Picks(("winter::weather_snowing", "pack.A"));
-            // 1.1.2: false, "natural", a second key added, the hand-typed one left behind
             Assert.Equal("is shown as set", config.HasOverride("Haley", "Winter::Weather_Snowing"), true);
             Assert.Equal("with its outfit", config.GetSelectedOutfitId("Haley", "Winter::Weather_Snowing", "natural"), "pack.A");
             config.SetSelectedOutfitId("Haley", "Winter::Weather_Snowing", "pack.B");
@@ -156,7 +143,6 @@ namespace NpcOutfitSelector.Tests
                     new Dictionary<string, List<CharacterAppearanceData>>()).Count, 0);
         }
 
-        // A day as ChooseAppearance sees it from the NPC's location.
         internal sealed record Day(string Season, string Weather, string Place, bool Outdoors, string EventId = null)
         {
             public string PlayerWeather { get; init; } = "Sun";
@@ -168,7 +154,6 @@ namespace NpcOutfitSelector.Tests
             public static readonly Day SpringRainTown = new("Spring", "Rain", "Town", true);
         }
 
-        // Haley with four installed pack outfits; pack.Missing is not one of them.
         private static CharacterData Haley() => new()
         {
             Appearance = new[] { "A", "B", "C", "D" }
@@ -188,8 +173,6 @@ namespace NpcOutfitSelector.Tests
             return config;
         }
 
-        // Haley's forced entries that the game would choose between on this day, as
-        // "key=outfit", sorted. Only this mod's entries: they sit far below any pack's Precedence.
         internal static string Candidates(ModConfig config, Day day)
         {
             var data = new Dictionary<string, CharacterData> { ["Haley"] = Haley() };
@@ -211,9 +194,6 @@ namespace NpcOutfitSelector.Tests
                 .OrderBy(s => s, StringComparer.Ordinal));
         }
 
-        // The four queries this mod writes, evaluated the way the game does (decompiled 1.6):
-        // SEASON parses an enum ignoring case, WEATHER and LOCATION_NAME compare ignoring case,
-        // IS_EVENT compares the id exactly.
         private static bool Holds(string condition, Day day)
         {
             if (string.IsNullOrEmpty(condition))

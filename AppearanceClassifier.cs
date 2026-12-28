@@ -44,8 +44,7 @@ namespace NpcOutfitSelector
             return found.OrderBy(MenuRank).ThenBy(category => category, StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
-        // The result becomes part of a custom PNG's saved Id: changing any guess here, wrong ones
-        // included, orphans players' picks.
+        // Part of a custom PNG's saved Id: changing even a wrong guess orphans players' picks.
         public static string CategoryFromFileName(string rawCondition)
         {
             string token = rawCondition.Trim();

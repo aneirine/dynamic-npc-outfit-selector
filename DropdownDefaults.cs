@@ -8,7 +8,6 @@ namespace NpcOutfitSelector
 
     internal static class DropdownDefaults
     {
-        // Opens on the pick the NPC is wearing now, so the page doesn't look unset while a narrower pick applies.
         public static (string Weather, string Where) NarrowestActivePick(
             IReadOnlyDictionary<string, string> picks, string baseCategory, NpcSurroundings now)
         {

@@ -9,8 +9,6 @@ using StardewModdingAPI.Toolkit.Utilities;
 
 namespace NpcOutfitSelector.Tests
 {
-    // Helper.Data as SMAPI implements it, over a temporary folder: the same JsonHelper, with the
-    // same converters SCore adds at startup.
     internal sealed class FakeDataHelper : IDataHelper
     {
         private readonly JsonHelper json = CreateJsonHelper();
@@ -60,7 +58,6 @@ namespace NpcOutfitSelector.Tests
         public void VerboseLog(ref VerboseLogStringHandler message) { }
     }
 
-    // A fresh folder per test, so one test's file can't leak into the next.
     internal sealed class TempFolder : IDisposable
     {
         public TempFolder()

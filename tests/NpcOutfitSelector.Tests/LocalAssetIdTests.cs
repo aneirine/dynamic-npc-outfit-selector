@@ -5,16 +5,11 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector.Tests
 {
-    // A custom PNG's Id is what config.json stores when it's picked, and the Id embeds a guess
-    // at the file's condition. Change the guess and every saved pick of that file stops matching,
-    // silently. These pin the Ids exactly as each release produced them.
     internal static class LocalAssetIdTests
     {
+        // Captured from the released builds. Wrong guesses are frozen too: players have saved them.
         private static readonly string[] Npcs = { "Haley", "Elliott", "Abigail", "Alex", "Mister Qi", "Emily" };
 
-        // Captured by building the 1.0.1, 1.1.0 and 1.1.1 tags and running each one's own scanner
-        // over these file names (assets/README.txt, README.md, Nexus posts, and the known misfires).
-        // 1.1.0 and 1.1.1 agree on every file; 1.0.1 differs only where a season has extras.
         private static readonly (string File, string V101, string V11x)[] Golden =
         {
             ("Haley_Spring", "LocalAsset::Haley::Spring::Spring", "LocalAsset::Haley::Spring::Spring"),
@@ -41,7 +36,6 @@ namespace NpcOutfitSelector.Tests
             ("Elliott_Wedding_v1", "LocalAsset::Elliott::Wedding_v1::Wedding_v1", "LocalAsset::Elliott::Wedding_v1::Wedding_v1"),
             ("MisterQi_Spring", "LocalAsset::Mister Qi::Spring::Spring", "LocalAsset::Mister Qi::Spring::Spring"),
 
-            // Misfires of the condition guess (A4). Wrong, but frozen: picks of these are stored.
             ("Haley_2", "LocalAsset::Haley::Egg Festival::2", "LocalAsset::Haley::Egg Festival::2"),
             ("Haley_v2", "LocalAsset::Haley::Egg Festival::v2", "LocalAsset::Haley::Egg Festival::v2"),
             ("Haley_Star", "LocalAsset::Haley::Stardew Valley Fair::Star", "LocalAsset::Haley::Stardew Valley Fair::Star"),
@@ -68,8 +62,6 @@ namespace NpcOutfitSelector.Tests
                 Assert.Equal(file, byFile.TryGetValue(file, out CharacterAppearanceData entry) ? entry.Id : "(not found)", v11x);
             }
 
-            // 1.1.0 changed the Id of season files with a weather or place, so 1.0.1 picks of
-            // them matched nothing in 1.1.0 and 1.1.1. They're found again by NPC and file name.
             Assert.Section("Every Id any release stored finds the same file");
             foreach ((string file, string v101, string v11x) in Golden)
             {
@@ -125,14 +117,12 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("which finds it", catalog.OptionsFor(data.Keys)["Haley"].Count, 2);
         }
 
-        // Per NPC, as ForcedEntries looks a saved pick up.
         private static CharacterAppearanceData Resolve(Dictionary<string, List<CharacterAppearanceData>> options, string savedId)
         {
             string npcName = savedId.StartsWith("LocalAsset::") ? savedId.Split("::")[1] : "Haley";
             return options.TryGetValue(npcName, out List<CharacterAppearanceData> list) ? LocalAssetScanner.FindSaved(list, savedId) : null;
         }
 
-        // The scanner only looks at names, so empty files stand in for real sprite sheets.
         internal static Dictionary<string, List<CharacterAppearanceData>> Scan(string modFolder)
         {
             string characters = Path.Combine(modFolder, "assets", "Characters");
