@@ -57,7 +57,8 @@ namespace NpcOutfitSelector
             }
             else if (e.NameWithoutLocale.IsEquivalentTo(OutfitCatalog.AssetName))
             {
-                e.Edit(this.AddForcedEntries, AssetEditPriority.Late);
+                // After packs that use Late themselves: they can add outfits to pick, or replace the whole list.
+                e.Edit(this.AddForcedEntries, AssetEditPriority.Late + 1000);
             }
         }
 
