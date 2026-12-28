@@ -53,14 +53,10 @@ namespace NpcOutfitSelector
         // way out, so a filter can't strand the player.
         private string searchQuery = "";
 
-        // Suppresses the BuildMenu that our own OpenModMenu would trigger through MenuChanged. A
-        // second build would orphan the preview grids the on-screen menu still draws, leaving them
-        // visible but unable to receive clicks.
-        private bool suppressNextMenuChangedRebuild;
-
-        // Set by our own reopen (search, Clear search, the hotkey), which builds the draft itself:
-        // the page-open hook must then keep it rather than start over from the saved config.
-        private bool keepDraftOnNextOpen;
+        private bool isReopening;
+        private IClickableMenu reopenedPage;
+        private string[] categories = Array.Empty<string>();
+        private readonly List<string> npcsOnPage = new();
 
         public override void Entry(IModHelper helper)
         {
@@ -168,16 +164,15 @@ namespace NpcOutfitSelector
 
         private void OnMenuChanged(object sender, MenuChangedEventArgs e)
         {
-            // Rebuild whenever GMCM's menu (mod list or our page) opens, so it always reflects the
-            // latest Data/Characters instead of whatever was loaded at GameLaunched/SaveLoaded.
-            if (e.NewMenu is not null && e.NewMenu.GetType().Name.Contains("ModConfigMenu"))
+            if (e.NewMenu?.GetType().Name.Contains("ModConfigMenu") != true)
             {
-                if (this.suppressNextMenuChangedRebuild)
-                {
-                    this.suppressNextMenuChangedRebuild = false;
-                    return;
-                }
+                return;
+            }
 
+            // Registering again would leave the page on screen drawing options that no longer exist.
+            bool isOwnPage = this.IsOwnPageOpen() ?? ReferenceEquals(e.NewMenu, this.reopenedPage);
+            if (!isOwnPage)
+            {
                 this.BuildMenu();
             }
         }
@@ -339,9 +334,16 @@ namespace NpcOutfitSelector
             }
 
             this.BuildMenu(keepDraft);
-            this.keepDraftOnNextOpen = true;
-            this.suppressNextMenuChangedRebuild = true;
-            gmcm.OpenModMenu(this.ModManifest);
+            this.isReopening = keepDraft;
+            try
+            {
+                gmcm.OpenModMenu(this.ModManifest);
+                this.reopenedPage = GetActiveGmcmMenu();
+            }
+            finally
+            {
+                this.isReopening = false;
+            }
         }
 
         // Place names from the loaded save, so other mods' locations appear on their own. Skips
@@ -367,62 +369,34 @@ namespace NpcOutfitSelector
             }
         }
 
-        // Opens the two narrowing dropdowns on the highest-scoring override that applies right now
-        // — otherwise the menu shows the plain-season pick while the character wears a narrower one.
-        private (string Weather, string Location) ResolveActiveAxes(
-            string npcName, string baseCategory, IReadOnlyDictionary<string, GameLocation> npcLocations)
+        private void ResetDropdowns()
         {
-            string any = AppearanceConstants.AnyOption;
-
-            Dictionary<string, string> byCategory = this.draft.Current.GetEffectivePicks(npcName);
-            if (byCategory.Count == 0
-                || !npcLocations.TryGetValue(npcName, out GameLocation location)
-                || location is null)
+            var locations = new Dictionary<string, GameLocation>(StringComparer.OrdinalIgnoreCase);
+            if (Context.IsWorldReady)
             {
-                return (any, any);
+                Utility.ForEachVillager(npc =>
+                {
+                    locations[npc.Name] = npc.currentLocation;
+                    return true;
+                });
             }
 
-            string currentWeather = CategoryKey.WeatherKeyForConstant(location.GetWeather()?.Weather);
-            // Both granularities of the same axis are true at once — the Beach *is* outdoors — so
-            // a key naming either one applies, and the score decides which the menu opens on.
-            string currentCoarse = location.IsOutdoors ? AppearanceConstants.OutdoorValue : AppearanceConstants.IndoorValue;
-            string currentPlace = location.Name;
-
-            string bestWeather = any;
-            string bestWhere = any;
-            int bestScore = -1;
-
-            foreach (string key in byCategory.Keys)
+            string currentSeason = Context.IsWorldReady ? Game1.season.ToString() : this.categories[0];
+            foreach (string npcName in this.npcsOnPage)
             {
-                (string keyBase, string keyWeather, string keyWhere) = CategoryKey.Decompose(key);
-
-                if (!keyBase.Equals(baseCategory, StringComparison.OrdinalIgnoreCase))
+                string weather = AppearanceConstants.AnyOption;
+                string where = AppearanceConstants.AnyOption;
+                if (locations.TryGetValue(npcName, out GameLocation location) && location is not null)
                 {
-                    continue;
+                    (weather, where) = DropdownDefaults.NarrowestActivePick(
+                        this.draft.Current.GetEffectivePicks(npcName),
+                        currentSeason,
+                        new NpcSurroundings(location.GetWeather()?.Weather, location.IsOutdoors, location.Name));
                 }
-                // A null segment means "any", which always applies; a set one has to match reality.
-                if (keyWeather is not null && !keyWeather.Equals(currentWeather, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-                if (keyWhere is not null
-                    && !keyWhere.Equals(currentCoarse, StringComparison.OrdinalIgnoreCase)
-                    && !keyWhere.Equals(currentPlace, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                int score = CategoryKey.ScoreFor(key);
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    // The dropdowns only show their own spelling of a value.
-                    bestWeather = keyWeather is null ? any : CategoryKey.CanonicalWeatherSpelling(keyWeather);
-                    bestWhere = keyWhere is null ? any : CategoryKey.CanonicalWhereSpelling(keyWhere);
-                }
+                this.selectedCategoryByNpc[npcName] = currentSeason;
+                this.selectedWeatherByNpc[npcName] = weather;
+                this.selectedLocationByNpc[npcName] = where;
             }
-
-            return (bestWeather, bestWhere);
         }
 
         // Falls back to this NPC's own highest-priority (lowest Precedence) entry for the category,
@@ -472,12 +446,11 @@ namespace NpcOutfitSelector
 
         private void OnPageOpening()
         {
-            if (this.keepDraftOnNextOpen)
+            if (!this.isReopening)
             {
-                this.keepDraftOnNextOpen = false;
-                return;
+                this.StartDraft();
             }
-            this.StartDraft();
+            this.ResetDropdowns();
         }
 
         private string ConfigNoticeText() =>
@@ -708,20 +681,7 @@ namespace NpcOutfitSelector
                 fieldId: SearchClearFieldId
             );
 
-            int npcCount = 0;
             int appearanceCount = 0;
-
-            // Gathered once rather than per NPC: getCharacterFromName searches every loaded
-            // location, and this menu is built for the whole cast at a time.
-            var npcLocations = new Dictionary<string, GameLocation>(StringComparer.OrdinalIgnoreCase);
-            if (Context.IsWorldReady)
-            {
-                Utility.ForEachVillager(npc =>
-                {
-                    npcLocations[npc.Name] = npc.currentLocation;
-                    return true;
-                });
-            }
 
             string[] whereChoices = DropdownChoices.Where(this.DiscoverPlaces());
 
@@ -737,22 +697,17 @@ namespace NpcOutfitSelector
 
             // Every NPC gets the same full set of categories, not just what it already has — the
             // whole point is being able to force e.g. a summer look onto winter.
-            string[] categories = AppearanceClassifier.CollectBaseCategories(
+            this.categories = AppearanceClassifier.CollectBaseCategories(
                 displayAppearancesByNpc.Values.SelectMany(list => list));
 
-            foreach (var pair in characters.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
+            this.npcsOnPage.Clear();
+            this.npcsOnPage.AddRange(displayAppearancesByNpc.Keys
+                .Where(name => name.Contains(this.searchQuery?.Trim() ?? "", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase));
+            this.ResetDropdowns();
+
+            foreach (string npcName in this.npcsOnPage)
             {
-                string npcName = pair.Key;
-                if (npcName == UnrevealedNpcKey)
-                {
-                    continue;
-                }
-                if (!string.IsNullOrWhiteSpace(this.searchQuery)
-                    && npcName.IndexOf(this.searchQuery, StringComparison.OrdinalIgnoreCase) < 0)
-                {
-                    continue;
-                }
-                npcCount++;
 
                 gmcm.AddSectionTitle(this.ModManifest, () => npcName);
 
@@ -782,27 +737,13 @@ namespace NpcOutfitSelector
                 List<CharacterAppearanceData> displayAppearances = displayAppearancesByNpc[npcName];
                 appearanceCount += displayAppearances.Count;
 
-                // Reset to the actual current season on every menu (re)open — otherwise the dropdown
-                // keeps whatever was picked last time, and it's easy to edit the wrong season by accident.
-                string currentSeasonCategory = Context.IsWorldReady
-                    ? char.ToUpperInvariant(Game1.currentSeason[0]) + Game1.currentSeason.Substring(1)
-                    : null;
-                this.selectedCategoryByNpc[npcName] = currentSeasonCategory is not null && categories.Contains(currentSeasonCategory)
-                    ? currentSeasonCategory
-                    : categories[0];
-
-                (string activeWeather, string activeLocation) = this.ResolveActiveAxes(
-                    npcName, this.selectedCategoryByNpc[npcName], npcLocations);
-                this.selectedWeatherByNpc[npcName] = activeWeather;
-                this.selectedLocationByNpc[npcName] = activeLocation;
-
                 gmcm.AddTextOption(
                     mod: this.ModManifest,
                     name: () => "Select option",
                     tooltip: () => "Choose which condition to assign an outfit for",
                     getValue: () => this.selectedCategoryByNpc[npcName],
                     setValue: value => this.selectedCategoryByNpc[npcName] = value,
-                    choices: categories,
+                    choices: this.categories,
                     fieldId: $"{CategoryFieldIdPrefix}{npcName}"
                 );
 
@@ -835,7 +776,7 @@ namespace NpcOutfitSelector
                     this.selectedWeatherByNpc[npcName],
                     this.selectedLocationByNpc[npcName]);
                 var previewGrid = new AppearancePreviewGrid(
-                    this.Helper.GameContent, OutfitCards.FrameSizeOf(pair.Value), displayAppearances)
+                    this.Helper.GameContent, OutfitCards.FrameSizeOf(characters[npcName]), displayAppearances)
                 {
                     // Through FindSaved, so a 1.0.1-era custom PNG Id still ticks its card.
                     GetPickedId = () => this.draft.Current.GetOverride(npcName, CurrentCategory()) is string saved
@@ -855,7 +796,7 @@ namespace NpcOutfitSelector
             }
 
             this.Monitor.Log(
-                $"Built GMCM list: {npcCount} characters, {appearanceCount} appearance entries "
+                $"Built GMCM list: {this.npcsOnPage.Count} characters, {appearanceCount} appearance entries "
                 + $"({localOptions.Values.Sum(list => list.Count)} from local assets).",
                 LogLevel.Info);
         }
