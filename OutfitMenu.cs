@@ -33,12 +33,13 @@ namespace NpcOutfitSelector
         private readonly IMonitor monitor;
         private readonly ConfigStore configStore;
         private readonly OutfitCatalog catalog;
-        private readonly ConfigDraft draft;
+        private readonly PerScreen<ConfigDraft> drafts;
         private readonly GmcmLink gmcm;
         private readonly PageRows rows;
-        private readonly Dictionary<string, Dropdowns> dropdownsByNpc = new();
+        private readonly PerScreen<Dictionary<string, Dropdowns>> dropdownsByNpc = new(() => new Dictionary<string, Dropdowns>());
 
         private List<NpcOutfits> npcs = new();
+        private List<NpcOutfits> npcsOnPage = new();
         private string[] categories = AppearanceConstants.Seasons;
         private string searchQuery = "";
         private bool isReopening;
@@ -50,10 +51,12 @@ namespace NpcOutfitSelector
             this.monitor = monitor;
             this.configStore = configStore;
             this.catalog = catalog;
-            this.draft = new ConfigDraft(configStore);
+            this.drafts = new PerScreen<ConfigDraft>(() => new ConfigDraft(configStore));
             this.gmcm = new GmcmLink(helper.ModRegistry, manifest);
             this.rows = new PageRows(helper.Events);
         }
+
+        private ConfigDraft Draft => this.drafts.Value;
 
         public void OnMenuChanged(object sender, MenuChangedEventArgs e)
         {
@@ -90,7 +93,7 @@ namespace NpcOutfitSelector
                 return;
             }
 
-            this.draft.Reload();
+            this.Draft.Reload();
             this.catalog.Refresh();
             try
             {
@@ -131,7 +134,7 @@ namespace NpcOutfitSelector
         {
             IGenericModConfigMenuApi api = this.gmcm.Api;
             api.Unregister(this.manifest);
-            api.Register(this.manifest, reset: this.draft.ResetToDefaults, save: this.Save);
+            api.Register(this.manifest, reset: () => this.Draft.ResetToDefaults(), save: this.Save);
             api.OnFieldChanged(this.manifest, this.OnFieldChanged);
 
             // Must stay first: GMCM opens options in page order, and this one reloads what the others show.
@@ -141,7 +144,7 @@ namespace NpcOutfitSelector
                 draw: this.DrawNotice,
                 height: this.NoticeHeight,
                 beforeMenuOpened: this.OnPageOpening,
-                beforeMenuClosed: this.draft.Discard);
+                beforeMenuClosed: () => this.Draft.Discard());
 
             if (this.npcs.Count == 0)
             {
@@ -151,30 +154,25 @@ namespace NpcOutfitSelector
 
             this.AddHotkeyAndSearch(api);
 
-            List<NpcOutfits> found = this.npcs
+            this.npcsOnPage = this.npcs
                 .Where(npc => npc.Name.Contains(this.searchQuery?.Trim() ?? "", StringComparison.OrdinalIgnoreCase))
                 .ToList();
-            this.dropdownsByNpc.Clear();
-            foreach (NpcOutfits npc in found)
-            {
-                this.dropdownsByNpc[npc.Name] = new Dropdowns();
-            }
             this.ResetDropdowns();
 
             string[] whereChoices = DropdownChoices.Where(PlacesInSave());
-            foreach (NpcOutfits npc in found)
+            foreach (NpcOutfits npc in this.npcsOnPage)
             {
                 this.AddNpc(api, npc, whereChoices);
             }
-            this.monitor.Log($"Built the page: {found.Count} characters, {found.Sum(npc => npc.Outfits.Count)} outfits.");
+            this.monitor.Log($"Built the page: {this.npcsOnPage.Count} characters, {this.npcsOnPage.Sum(npc => npc.Outfits.Count)} outfits.");
         }
 
         private void AddHotkeyAndSearch(IGenericModConfigMenuApi api)
         {
             api.AddKeybindList(
                 this.manifest,
-                getValue: () => this.draft.Current.MenuHotkey,
-                setValue: value => this.draft.Current.MenuHotkey = value,
+                getValue: () => this.Draft.Hotkey,
+                setValue: value => this.Draft.Current.MenuHotkey = value,
                 name: () => "Open this menu",
                 tooltip: () => "Opens this page directly while playing. Clear it to disable the shortcut.",
                 fieldId: HotkeyFieldId);
@@ -203,7 +201,6 @@ namespace NpcOutfitSelector
         private void AddNpc(IGenericModConfigMenuApi api, NpcOutfits npc, string[] whereChoices)
         {
             string name = npc.Name;
-            Dropdowns dropdowns = this.dropdownsByNpc[name];
 
             api.AddSectionTitle(this.manifest, () => name);
 
@@ -213,9 +210,9 @@ namespace NpcOutfitSelector
                 new MenuButton
                 {
                     Label = () => $"Reset {name}",
-                    IsEnabled = () => this.draft.Current.HasAnyPick(name),
-                    OnClick = () => this.draft.Current.ResetNpc(name),
-                    Note = () => this.configStore.Config.HasAnyPick(name) && !this.draft.Current.HasAnyPick(name)
+                    IsEnabled = () => this.Draft.Current.HasAnyPick(name),
+                    OnClick = () => this.Draft.Current.ResetNpc(name),
+                    Note = () => this.configStore.Config.HasAnyPick(name) && !this.Draft.Current.HasAnyPick(name)
                         ? "Cleared. Save to keep, Cancel to undo."
                         : null,
                     Sound = "trashcan",
@@ -226,8 +223,8 @@ namespace NpcOutfitSelector
 
             api.AddTextOption(
                 this.manifest,
-                getValue: () => dropdowns.Category,
-                setValue: value => dropdowns.Category = value,
+                getValue: () => this.DropdownsOf(name).Category,
+                setValue: value => this.DropdownsOf(name).Category = value,
                 name: () => "Select option",
                 tooltip: () => "Choose which condition to assign an outfit for",
                 choices: this.categories,
@@ -235,8 +232,8 @@ namespace NpcOutfitSelector
 
             api.AddTextOption(
                 this.manifest,
-                getValue: () => dropdowns.Weather,
-                setValue: value => dropdowns.Weather = value,
+                getValue: () => this.DropdownsOf(name).Weather,
+                setValue: value => this.DropdownsOf(name).Weather = value,
                 name: () => "Weather",
                 tooltip: () => "Narrow the choice above to one weather. Leave on Any to cover every weather.",
                 choices: DropdownChoices.Weather,
@@ -245,8 +242,8 @@ namespace NpcOutfitSelector
 
             api.AddTextOption(
                 this.manifest,
-                getValue: () => dropdowns.Where,
-                setValue: value => dropdowns.Where = value,
+                getValue: () => this.DropdownsOf(name).Where,
+                setValue: value => this.DropdownsOf(name).Where = value,
                 name: () => "Where",
                 tooltip: () => "Narrow the choice above to indoors, outdoors, or one exact place. "
                     + "This is where the NPC is, not where you are. A named place wins over plain "
@@ -257,11 +254,11 @@ namespace NpcOutfitSelector
 
             this.AddRow(api, "AppearanceGrid_" + name, new AppearancePreviewGrid(this.helper.GameContent, OutfitCards.FrameSizeOf(npc.Data), npc.Outfits)
             {
-                GetPickedId = () => this.draft.Current.GetOverride(name, dropdowns.Key) is string saved
+                GetPickedId = () => this.Draft.Current.GetOverride(name, this.DropdownsOf(name).Key) is string saved
                     ? LocalAssetScanner.FindSaved(npc.Outfits, saved)?.Id ?? saved
                     : null,
-                Pick = outfitId => this.draft.Current.SetSelectedOutfitId(name, dropdowns.Key, outfitId),
-                ClearPick = () => this.draft.Current.ClearOverride(name, dropdowns.Key),
+                Pick = outfitId => this.Draft.Current.SetSelectedOutfitId(name, this.DropdownsOf(name).Key, outfitId),
+                ClearPick = () => this.Draft.Current.ClearOverride(name, this.DropdownsOf(name).Key),
             });
         }
 
@@ -278,7 +275,7 @@ namespace NpcOutfitSelector
         {
             if (!this.isReopening)
             {
-                this.draft.Reload();
+                this.Draft.Reload();
             }
             this.ResetDropdowns();
         }
@@ -287,11 +284,12 @@ namespace NpcOutfitSelector
         {
             Dictionary<string, NpcSurroundings> surroundings = SurroundingsByNpc();
             string category = Context.IsWorldReady ? Game1.season.ToString() : this.categories[0];
-            foreach ((string npcName, Dropdowns dropdowns) in this.dropdownsByNpc)
+            foreach (string npcName in this.npcsOnPage.Select(npc => npc.Name))
             {
+                Dropdowns dropdowns = this.DropdownsOf(npcName);
                 dropdowns.Category = category;
                 (dropdowns.Weather, dropdowns.Where) = surroundings.TryGetValue(npcName, out NpcSurroundings now)
-                    ? DropdownDefaults.NarrowestActivePick(this.draft.Current.GetEffectivePicks(npcName), category, now)
+                    ? DropdownDefaults.NarrowestActivePick(this.Draft.Current.GetEffectivePicks(npcName), category, now)
                     : (AppearanceConstants.AnyOption, AppearanceConstants.AnyOption);
             }
         }
@@ -306,7 +304,7 @@ namespace NpcOutfitSelector
                     break;
                 // The shared keybinds page raises this too, but never says when it's cancelled.
                 case KeybindList hotkey when fieldId == HotkeyFieldId && this.gmcm.IsOwnPageOpen() == true:
-                    this.draft.Current.MenuHotkey = hotkey;
+                    this.Draft.Current.MenuHotkey = hotkey;
                     break;
                 case string choice when this.TryFindDropdowns(fieldId, CategoryFieldId, out Dropdowns dropdowns):
                     dropdowns.Category = choice;
@@ -322,15 +320,24 @@ namespace NpcOutfitSelector
 
         private bool TryFindDropdowns(string fieldId, string prefix, out Dropdowns dropdowns)
         {
-            dropdowns = null;
-            return fieldId.StartsWith(prefix, StringComparison.Ordinal)
-                && this.dropdownsByNpc.TryGetValue(fieldId.Substring(prefix.Length), out dropdowns);
+            bool isMatch = fieldId.StartsWith(prefix, StringComparison.Ordinal);
+            dropdowns = isMatch ? this.DropdownsOf(fieldId.Substring(prefix.Length)) : null;
+            return isMatch;
+        }
+
+        private Dropdowns DropdownsOf(string npcName)
+        {
+            if (!this.dropdownsByNpc.Value.TryGetValue(npcName, out Dropdowns dropdowns))
+            {
+                this.dropdownsByNpc.Value[npcName] = dropdowns = new Dropdowns { Category = this.categories[0] };
+            }
+            return dropdowns;
         }
 
         private void Save()
         {
             // GMCM's shared keybinds page saves every mod that has a hotkey.
-            bool saved = this.gmcm.IsOwnPageOpen() == false ? this.draft.SaveHotkeyOnly() : this.draft.Save();
+            bool saved = this.gmcm.IsOwnPageOpen() == false ? this.Draft.SaveHotkeyOnly() : this.Draft.Save();
             if (!saved)
             {
                 return;

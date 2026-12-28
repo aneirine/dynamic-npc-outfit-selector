@@ -35,6 +35,25 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("the hotkey is saved", Load(data).MenuHotkey.ToString(), "F3");
             Assert.Equal("an unsaved edit isn't", Load(data).GetOverride("Haley", "Fall"), "pack.New");
 
+            ModConfig byHand = Load(data);
+            byHand.SetSelectedOutfitId("Sam", "Winter", "pack.ByHand");
+            data.WriteJsonFile(ConfigStore.FileName, byHand);
+            draft.Current.MenuHotkey = KeybindList.Parse("F4");
+            draft.SaveHotkeyOnly();
+            Assert.Equal("a pick typed into the file meanwhile stays", Load(data).GetOverride("Sam", "Winter"), "pack.ByHand");
+
+            Assert.Section("Two split-screen players have a draft each");
+            var second = new ConfigDraft(store);
+            Assert.Equal("a player who never opened the page sees the saved hotkey", second.Hotkey.ToString(), "F4");
+            draft.Current.SetSelectedOutfitId("Haley", "Winter", "pack.Unsaved");
+            second.Reload();
+            Assert.Equal("the other player opening the page keeps this one's picks", draft.Current.GetOverride("Haley", "Winter"), "pack.Unsaved");
+            Assert.Equal("and doesn't see them", second.Current.GetOverride("Haley", "Winter") == "pack.Unsaved", false);
+            second.Discard();
+            draft.Current.MenuHotkey = KeybindList.Parse("F5");
+            draft.Save();
+            Assert.Equal("a saved hotkey reaches the other player", second.Hotkey.ToString(), "F5");
+
             Assert.Section("Default backs the file up, once");
             string resetBackup = data.FullPath(ConfigStore.ResetBackupFileName);
             draft.ResetToDefaults();

@@ -5,6 +5,7 @@ namespace NpcOutfitSelector
     internal sealed class ConfigDraft
     {
         private readonly ConfigStore store;
+        private ModConfig edited;
         private bool isReset;
 
         public ConfigDraft(ConfigStore store)
@@ -12,7 +13,10 @@ namespace NpcOutfitSelector
             this.store = store;
         }
 
-        public ModConfig Current { get; private set; } = new();
+        public ModConfig Current => this.edited ??= this.store.Config.Clone();
+
+        // Doesn't start a draft: GMCM's keybinds page reads this without ever opening or closing our page.
+        public KeybindList Hotkey => (this.edited ?? this.store.Config).MenuHotkey;
 
         public void Reload()
         {
@@ -22,13 +26,13 @@ namespace NpcOutfitSelector
 
         public void Discard()
         {
-            this.Current = this.store.Config.Clone();
+            this.edited = null;
             this.isReset = false;
         }
 
         public void ResetToDefaults()
         {
-            this.Current = new ModConfig();
+            this.edited = new ModConfig();
             this.isReset = true;
         }
 
@@ -42,9 +46,11 @@ namespace NpcOutfitSelector
         public bool SaveHotkeyOnly()
         {
             KeybindList hotkey = this.Current.MenuHotkey;
-            this.Discard();
+            this.Reload();
             this.Current.MenuHotkey = hotkey;
-            return this.Save();
+            bool saved = this.Save();
+            this.Discard();
+            return saved;
         }
     }
 }
