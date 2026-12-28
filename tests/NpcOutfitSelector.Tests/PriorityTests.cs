@@ -97,7 +97,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("a hand-typed event id is matched exactly by the game, so these differ",
                 $"{Score("Event: 58")}/{Score("event: 58")}", "32/8");
             Assert.Equal("and are not one slot",
-                AppearanceCategory.IsSameSlot("Event: abc", "Event: ABC") || AppearanceCategory.IsSameSlot("Event: 58", "event: 58"), false);
+                CategoryKey.IsSameSlot("Event: abc", "Event: ABC") || CategoryKey.IsSameSlot("Event: 58", "event: 58"), false);
             Assert.Equal("so both stay at the event",
                 Candidates(Picks(("Event: abc", "pack.A"), ("Event: ABC", "pack.B")), Day.SummerSunTown with { EventId = "abc" }), "Event: abc=pack.A");
         }
@@ -247,6 +247,6 @@ namespace NpcOutfitSelector.Tests
             _ => throw new InvalidOperationException($"unexpected location {locationArg}"),
         };
 
-        private static int Score(string key) => AppearanceCategory.ScoreForCategory(key);
+        private static int Score(string key) => CategoryKey.ScoreFor(key);
     }
 }

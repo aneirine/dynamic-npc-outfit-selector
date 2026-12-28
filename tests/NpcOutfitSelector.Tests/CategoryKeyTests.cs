@@ -181,7 +181,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Section("The beach texture suffix, not any mention of beach");
             Assert.Equal("a beach sprite", ClassifySprite("Characters/Haley_Beach"), "Island");
             Assert.Equal("case insensitive", ClassifySprite("Characters/Haley_beach"), "Island");
-            Assert.Equal("a beach portrait", AppearanceCategory.Classify(new CharacterAppearanceData
+            Assert.Equal("a beach portrait", AppearanceClassifier.Classify(new CharacterAppearanceData
             {
                 Id = "x", Sprite = "Characters/Haley", Portrait = "Portraits/Haley_Beach",
             }), "Island");
@@ -190,7 +190,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("a beach in the middle of a name",
                 ClassifySprite("Characters/Haley_BeachFull_remake", condition: "SEASON Summer"), "Summer");
             Assert.Equal("an Id mentioning beach doesn't count",
-                AppearanceCategory.Classify(new CharacterAppearanceData
+                AppearanceClassifier.Classify(new CharacterAppearanceData
                 {
                     Id = "somepack.BeachDayOutfit", Sprite = "Characters/Haley", Condition = "SEASON Summer",
                 }), "Summer");
@@ -207,18 +207,18 @@ namespace NpcOutfitSelector.Tests
         private static void IslandRename()
         {
             Assert.Section("Island replaces Beach, which is still read");
-            Assert.True("Beach reads as island", AppearanceCategory.IsIslandCategory("Beach"));
-            Assert.True("Island reads as island", AppearanceCategory.IsIslandCategory("Island"));
-            Assert.True("a season does not", !AppearanceCategory.IsIslandCategory("Spring"));
+            Assert.True("Beach reads as island", CategoryKey.IsIslandCategory("Beach"));
+            Assert.True("Island reads as island", CategoryKey.IsIslandCategory("Island"));
+            Assert.True("a season does not", !CategoryKey.IsIslandCategory("Spring"));
             Assert.True("Island sets island attire", Forced("Island").IsIslandAttire);
             Assert.True("legacy Beach still does", Forced("Beach").IsIslandAttire);
-            Assert.Equal("rename Beach", AppearanceCategory.RenameLegacyBase("Beach"), "Island");
-            Assert.Equal("rename a narrowed one", AppearanceCategory.RenameLegacyBase("Beach::Weather_Sunny"), "Island::Weather_Sunny");
-            Assert.Equal("only the base changes", AppearanceCategory.RenameLegacyBase("beach::weather_sunny::Where_x"), "Island::weather_sunny::Where_x");
-            Assert.Equal("seasons are untouched", AppearanceCategory.RenameLegacyBase("Spring"), "Spring");
-            Assert.Equal("a place called Beach is not a base", AppearanceCategory.RenameLegacyBase("Spring::Where_Beach"), "Spring::Where_Beach");
-            Assert.Equal("nor is a word after the base", AppearanceCategory.RenameLegacyBase("Weather_Sunny::Beach"), "Weather_Sunny::Beach");
-            Assert.Equal("nothing else is respelled", AppearanceCategory.RenameLegacyBase("Weather_Sunny::Spring"), "Weather_Sunny::Spring");
+            Assert.Equal("rename Beach", CategoryKey.RenameLegacyBase("Beach"), "Island");
+            Assert.Equal("rename a narrowed one", CategoryKey.RenameLegacyBase("Beach::Weather_Sunny"), "Island::Weather_Sunny");
+            Assert.Equal("only the base changes", CategoryKey.RenameLegacyBase("beach::weather_sunny::Where_x"), "Island::weather_sunny::Where_x");
+            Assert.Equal("seasons are untouched", CategoryKey.RenameLegacyBase("Spring"), "Spring");
+            Assert.Equal("a place called Beach is not a base", CategoryKey.RenameLegacyBase("Spring::Where_Beach"), "Spring::Where_Beach");
+            Assert.Equal("nor is a word after the base", CategoryKey.RenameLegacyBase("Weather_Sunny::Beach"), "Weather_Sunny::Beach");
+            Assert.Equal("nothing else is respelled", CategoryKey.RenameLegacyBase("Weather_Sunny::Spring"), "Weather_Sunny::Spring");
 
             Assert.Section("Legacy keys migrate once, and a collision keeps both values");
             var config = new ModConfig();
@@ -278,7 +278,7 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("beach asset", Classify(id: "LocalAsset::Haley::Beach::Beach"), "Island");
             // Its sprite has no "_Beach" suffix, so the category has to come from the Id instead.
             Assert.Equal("beach asset with a longer name",
-                AppearanceCategory.Classify(new CharacterAppearanceData
+                AppearanceClassifier.Classify(new CharacterAppearanceData
                 {
                     Id = "LocalAsset::Alex::Beach::BeachFull_remake",
                     Sprite = "Mods/NpcOutfitSelector/LocalAssets/Characters/Alex_BeachFull_remake",
@@ -291,23 +291,23 @@ namespace NpcOutfitSelector.Tests
         }
 
         private static string Compose(string baseCategory, string weather, string where) =>
-            AppearanceCategory.Compose(baseCategory, weather, where);
+            CategoryKey.Compose(baseCategory, weather, where);
 
-        private static int Score(string key) => AppearanceCategory.ScoreForCategory(key);
+        private static int Score(string key) => CategoryKey.ScoreFor(key);
 
-        private static string Normalize(string rawCondition) => AppearanceCategory.NormalizeLocalCondition(rawCondition);
+        private static string Normalize(string rawCondition) => AppearanceClassifier.CategoryFromFileName(rawCondition);
 
         private static CharacterAppearanceData Forced(string key) =>
-            AppearanceCategory.BuildForcedEntry("test.id", key, "Characters/X", "Portraits/X");
+            AppearanceEntryBuilder.BuildForcedEntry("test.id", key, "Characters/X", "Portraits/X");
 
         private static string RoundTrip(string key)
         {
-            (string baseCategory, string weather, string where) = AppearanceCategory.Decompose(key);
-            return AppearanceCategory.Compose(baseCategory, weather ?? "Any", where ?? "Any");
+            (string baseCategory, string weather, string where) = CategoryKey.Decompose(key);
+            return CategoryKey.Compose(baseCategory, weather ?? "Any", where ?? "Any");
         }
 
         private static string ClassifySprite(string sprite, string condition = null) =>
-            AppearanceCategory.Classify(new CharacterAppearanceData
+            AppearanceClassifier.Classify(new CharacterAppearanceData
             {
                 Id = "test.id",
                 Condition = condition,
@@ -315,7 +315,7 @@ namespace NpcOutfitSelector.Tests
             });
 
         private static string Classify(string condition = null, bool indoors = true, bool outdoors = true, string id = "test.id") =>
-            AppearanceCategory.Classify(new CharacterAppearanceData
+            AppearanceClassifier.Classify(new CharacterAppearanceData
             {
                 Id = id,
                 Condition = condition,

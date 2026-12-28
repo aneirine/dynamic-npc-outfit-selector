@@ -29,7 +29,7 @@ namespace NpcOutfitSelector.Tests
             {
                 ["Haley"] = new List<CharacterAppearanceData>
                 {
-                    AppearanceCategory.BuildLocalEntry(
+                    AppearanceEntryBuilder.BuildLocalEntry(
                         "LocalAsset::Haley::Winter::Weather_Snowing::Where_Outdoor::Winter_Snowing_Outdoor",
                         "Winter::Weather_Snowing::Where_Outdoor", snowSprite, null),
                 },
@@ -126,7 +126,7 @@ namespace NpcOutfitSelector.Tests
                     foreach (string outfitId in picks.Values.Distinct())
                     {
                         var source = new CharacterAppearanceData { Id = outfitId, Sprite = $"src/{outfitId}", Portrait = $"portrait/{outfitId}" };
-                        if (outfitId.StartsWith(AppearanceConstants.LocalAssetIdPrefix))
+                        if (outfitId.StartsWith("LocalAsset::"))
                         {
                             localList.Add(source);
                         }
@@ -147,7 +147,7 @@ namespace NpcOutfitSelector.Tests
                     {
                         List<CharacterAppearanceData> forced = everyOutfit[npc].Appearance
                             .Where(e => e.Id == $"{ForcedEntries.IdPrefix}{npc}.{key}").ToList();
-                        CharacterAppearanceData expected = AppearanceCategory.BuildForcedEntry("x", key, null, null);
+                        CharacterAppearanceData expected = AppearanceEntryBuilder.BuildForcedEntry("x", key, null, null);
                         string sprite = outfitId == AppearanceConstants.DefaultAppearanceId ? $"Characters/{npc}" : $"src/{outfitId}";
                         if (forced.Count != 1
                             || forced[0].Sprite != sprite
@@ -196,7 +196,7 @@ namespace NpcOutfitSelector.Tests
         {
             ["Haley"] = new List<CharacterAppearanceData>
             {
-                AppearanceCategory.BuildLocalEntry(LocalBeachId, "Beach", LocalBeachSprite, null),
+                AppearanceEntryBuilder.BuildLocalEntry(LocalBeachId, "Beach", LocalBeachSprite, null),
             },
         };
 

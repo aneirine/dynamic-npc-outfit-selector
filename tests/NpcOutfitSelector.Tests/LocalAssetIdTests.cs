@@ -128,7 +128,7 @@ namespace NpcOutfitSelector.Tests
         // Per NPC, as ForcedEntries looks a saved pick up.
         private static CharacterAppearanceData Resolve(Dictionary<string, List<CharacterAppearanceData>> options, string savedId)
         {
-            string npcName = savedId.StartsWith(AppearanceConstants.LocalAssetIdPrefix) ? savedId.Split("::")[1] : "Haley";
+            string npcName = savedId.StartsWith("LocalAsset::") ? savedId.Split("::")[1] : "Haley";
             return options.TryGetValue(npcName, out List<CharacterAppearanceData> list) ? LocalAssetScanner.FindSaved(list, savedId) : null;
         }
 

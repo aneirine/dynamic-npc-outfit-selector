@@ -24,7 +24,6 @@ namespace NpcOutfitSelector
         public const string OutdoorValue = "Outdoor";
 
         public const string DefaultAppearanceId = "Default";
-        public const string LocalAssetIdPrefix = "LocalAsset::";
 
         // Asset namespace the mod's own PNGs are served under, so a forced entry can point at one
         // like any other texture.
@@ -62,12 +61,6 @@ namespace NpcOutfitSelector
             ["Snowing"] = "Snow",
             ["GreenRain"] = "GreenRain",
             ["Windy"] = "Wind",
-        };
-
-        // Only keys that don't already read well; the rest display as-is.
-        public static readonly Dictionary<string, string> WeatherLabelsByKey = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["GreenRain"] = "Green Rain",
         };
 
         public static readonly Dictionary<string, string> WeatherKeysByConstant =

@@ -15,7 +15,7 @@ namespace NpcOutfitSelector
         // Opens this mod's config page directly while playing. Set to "" to disable.
         public KeybindList MenuHotkey { get; set; } = KeybindList.Parse("F9");
 
-        // Each key read the way 1.1.1 read it (AppearanceCategory.EffectiveKey). When several
+        // Each key read the way 1.1.1 read it (CategoryKey.EffectiveKey). When several
         // keys read the same, the one 1.1.1 kept applies: the key already in that form, else the
         // first in the file. The others stay in the file but do nothing. Values may be null. Keys
         // that differ only in case are still separate here; ForcedEntries settles which applies.
@@ -52,7 +52,7 @@ namespace NpcOutfitSelector
         {
             if (this.SelectedOutfits.TryGetValue(npcName, out Dictionary<string, string> byCategory) && byCategory is not null)
             {
-                foreach (string key in byCategory.Keys.Where(k => AppearanceCategory.IsSameSlot(AppearanceCategory.EffectiveKey(k), category)).ToList())
+                foreach (string key in byCategory.Keys.Where(k => CategoryKey.IsSameSlot(CategoryKey.EffectiveKey(k), category)).ToList())
                 {
                     byCategory.Remove(key);
                 }
@@ -92,8 +92,8 @@ namespace NpcOutfitSelector
             }
 
             List<(string Key, string Effective)> slot = EffectiveSources(byCategory)
-                .Where(pair => AppearanceCategory.IsSameSlot(pair.Effective, category))
-                .OrderBy(pair => pair.Effective, Comparer<string>.Create(AppearanceCategory.CompareForTie))
+                .Where(pair => CategoryKey.IsSameSlot(pair.Effective, category))
+                .OrderBy(pair => pair.Effective, Comparer<string>.Create(CategoryKey.CompareForTie))
                 .ToList();
             return slot.Where(pair => byCategory[pair.Key] is not null).Select(pair => pair.Key).FirstOrDefault()
                 ?? (includeEmpty ? slot.Select(pair => pair.Key).FirstOrDefault() : null);
@@ -132,9 +132,9 @@ namespace NpcOutfitSelector
 
                 foreach (string key in byCategory.Keys.ToList())
                 {
-                    string renamed = AppearanceCategory.RenameLegacyBase(key);
-                    string effective = AppearanceCategory.EffectiveKey(key);
-                    bool hasTwin = byCategory.Keys.Any(other => other != key && AppearanceCategory.EffectiveKey(other) == effective);
+                    string renamed = CategoryKey.RenameLegacyBase(key);
+                    string effective = CategoryKey.EffectiveKey(key);
+                    bool hasTwin = byCategory.Keys.Any(other => other != key && CategoryKey.EffectiveKey(other) == effective);
                     if (renamed != key && !hasTwin)
                     {
                         RenameKeepingOrder(byCategory, key, renamed);
@@ -144,7 +144,7 @@ namespace NpcOutfitSelector
                 Dictionary<string, string> applied = EffectiveSources(byCategory).ToDictionary(pair => pair.Effective, pair => pair.Key);
                 foreach (string key in byCategory.Keys)
                 {
-                    string winner = applied[AppearanceCategory.EffectiveKey(key)];
+                    string winner = applied[CategoryKey.EffectiveKey(key)];
                     if (winner != key)
                     {
                         warnings.Add($"{npcName}: \"{key}\" in config.json is ignored because \"{winner}\" sets the same "
@@ -159,17 +159,17 @@ namespace NpcOutfitSelector
         private static IEnumerable<(string Key, string Effective)> EffectiveSources(Dictionary<string, string> byCategory)
         {
             var winners = new Dictionary<string, string>();
-            foreach (string key in byCategory.Keys.Where(k => AppearanceCategory.EffectiveKey(k) == k))
+            foreach (string key in byCategory.Keys.Where(k => CategoryKey.EffectiveKey(k) == k))
             {
                 winners[key] = key;
             }
             foreach (string key in byCategory.Keys)
             {
-                winners.TryAdd(AppearanceCategory.EffectiveKey(key), key);
+                winners.TryAdd(CategoryKey.EffectiveKey(key), key);
             }
 
             return byCategory.Keys
-                .Select(key => (Key: key, Effective: AppearanceCategory.EffectiveKey(key)))
+                .Select(key => (Key: key, Effective: CategoryKey.EffectiveKey(key)))
                 .Where(pair => winners[pair.Effective] == pair.Key);
         }
 

@@ -28,7 +28,7 @@ namespace NpcOutfitSelector
         private const string UnrevealedNpcKey = "???";
 
         // The three axes the player picks per NPC; combined into one category key (see
-        // AppearanceCategory.Compose) at the moment an outfit is checked.
+        // CategoryKey.Compose) at the moment an outfit is checked.
         private readonly Dictionary<string, string> selectedCategoryByNpc = new();
         private readonly Dictionary<string, string> selectedWeatherByNpc = new();
         private readonly Dictionary<string, string> selectedLocationByNpc = new();
@@ -127,7 +127,7 @@ namespace NpcOutfitSelector
 
             List<CharacterAppearanceData> displayAppearances = BuildDisplayAppearances(npcName, data, localOptions);
 
-            string[] categories = AppearanceCategory.CollectGlobalCategories(
+            string[] categories = AppearanceClassifier.CollectBaseCategories(
                 characters.Values.SelectMany(d => d.Appearance ?? Enumerable.Empty<CharacterAppearanceData>())
                     .Concat(localOptions.Values.SelectMany(list => list)));
             this.Monitor.Log($"{npcName} — resolved outfit per category:", LogLevel.Info);
@@ -377,10 +377,10 @@ namespace NpcOutfitSelector
                 return (any, any);
             }
 
-            string currentWeather = AppearanceCategory.WeatherKeyForConstant(location.GetWeather()?.Weather);
+            string currentWeather = CategoryKey.WeatherKeyForConstant(location.GetWeather()?.Weather);
             // Both granularities of the same axis are true at once — the Beach *is* outdoors — so
             // a key naming either one applies, and the score decides which the menu opens on.
-            string currentCoarse = AppearanceCategory.LocationKeyFor(location.IsOutdoors);
+            string currentCoarse = location.IsOutdoors ? AppearanceConstants.OutdoorValue : AppearanceConstants.IndoorValue;
             string currentPlace = location.Name;
 
             string bestWeather = any;
@@ -389,7 +389,7 @@ namespace NpcOutfitSelector
 
             foreach (string key in byCategory.Keys)
             {
-                (string keyBase, string keyWeather, string keyWhere) = AppearanceCategory.Decompose(key);
+                (string keyBase, string keyWeather, string keyWhere) = CategoryKey.Decompose(key);
 
                 if (!keyBase.Equals(baseCategory, StringComparison.OrdinalIgnoreCase))
                 {
@@ -407,13 +407,13 @@ namespace NpcOutfitSelector
                     continue;
                 }
 
-                int score = AppearanceCategory.ScoreForCategory(key);
+                int score = CategoryKey.ScoreFor(key);
                 if (score > bestScore)
                 {
                     bestScore = score;
                     // The dropdowns only show their own spelling of a value.
-                    bestWeather = keyWeather is null ? any : AppearanceCategory.CanonicalWeatherSpelling(keyWeather);
-                    bestWhere = keyWhere is null ? any : AppearanceCategory.CanonicalWhereSpelling(keyWhere);
+                    bestWeather = keyWeather is null ? any : CategoryKey.CanonicalWeatherSpelling(keyWeather);
+                    bestWhere = keyWhere is null ? any : CategoryKey.CanonicalWhereSpelling(keyWhere);
                 }
             }
 
@@ -427,7 +427,7 @@ namespace NpcOutfitSelector
             CharacterAppearanceData best = null;
             foreach (CharacterAppearanceData app in displayAppearances)
             {
-                if (AppearanceCategory.Classify(app) != category)
+                if (AppearanceClassifier.Classify(app) != category)
                 {
                     continue;
                 }
@@ -754,7 +754,7 @@ namespace NpcOutfitSelector
                 });
             }
 
-            string[] whereChoices = AppearanceCategory.BuildWhereChoices(this.DiscoverPlaces());
+            string[] whereChoices = DropdownChoices.Where(this.DiscoverPlaces());
 
             var displayAppearancesByNpc = new Dictionary<string, List<CharacterAppearanceData>>(StringComparer.OrdinalIgnoreCase);
             foreach (var pair in characters)
@@ -768,7 +768,7 @@ namespace NpcOutfitSelector
 
             // Every NPC gets the same full set of categories, not just what it already has — the
             // whole point is being able to force e.g. a summer look onto winter.
-            string[] categories = AppearanceCategory.CollectGlobalCategories(
+            string[] categories = AppearanceClassifier.CollectBaseCategories(
                 displayAppearancesByNpc.Values.SelectMany(list => list));
 
             foreach (var pair in characters.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
@@ -843,8 +843,8 @@ namespace NpcOutfitSelector
                     tooltip: () => "Narrow the choice above to one weather. Leave on Any to cover every weather.",
                     getValue: () => this.selectedWeatherByNpc[npcName],
                     setValue: value => this.selectedWeatherByNpc[npcName] = value,
-                    choices: AppearanceCategory.WeatherChoices,
-                    formatChoice: AppearanceCategory.FormatWeatherChoice,
+                    choices: DropdownChoices.Weather,
+                    formatChoice: DropdownChoices.Label,
                     fieldId: $"{WeatherFieldIdPrefix}{npcName}"
                 );
 
@@ -857,7 +857,7 @@ namespace NpcOutfitSelector
                     getValue: () => this.selectedLocationByNpc[npcName],
                     setValue: value => this.selectedLocationByNpc[npcName] = value,
                     choices: whereChoices,
-                    formatChoice: AppearanceCategory.FormatWhereChoice,
+                    formatChoice: DropdownChoices.Label,
                     fieldId: $"{LocationFieldIdPrefix}{npcName}"
                 );
 
@@ -865,7 +865,7 @@ namespace NpcOutfitSelector
                     this.Helper,
                     npcName,
                     displayAppearances,
-                    getCurrentCategory: () => AppearanceCategory.Compose(
+                    getCurrentCategory: () => CategoryKey.Compose(
                         this.selectedCategoryByNpc[npcName],
                         this.selectedWeatherByNpc[npcName],
                         this.selectedLocationByNpc[npcName]),

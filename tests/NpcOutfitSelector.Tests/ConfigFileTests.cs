@@ -300,7 +300,7 @@ namespace NpcOutfitSelector.Tests
         // A lone 1.0.1 Beach base is renamed to Island on load, as in 1.1.1 and 1.1.2.
         private static bool SameAfterBeachRename(JToken before, JToken after) =>
             before is JObject a && after is JObject b
-            && a.Properties().Select(p => $"{AppearanceCategory.RenameLegacyBase(p.Name)}={p.Value}")
+            && a.Properties().Select(p => $"{CategoryKey.RenameLegacyBase(p.Name)}={p.Value}")
                 .SequenceEqual(b.Properties().Select(p => $"{p.Name}={p.Value}"));
 
         private static void ReadOnlyFiles()
@@ -653,7 +653,7 @@ namespace NpcOutfitSelector.Tests
 
             List<Pick> missing = written
                 .Where(p => !saved.Any(s => s.Npc == p.Npc && s.Value == p.Value
-                    && (s.Key == p.Key || s.Key == AppearanceCategory.RenameLegacyBase(p.Key))))
+                    && (s.Key == p.Key || s.Key == CategoryKey.RenameLegacyBase(p.Key))))
                 .ToList();
             foreach (Pick pick in missing)
             {
@@ -725,9 +725,9 @@ namespace NpcOutfitSelector.Tests
             foreach (IGrouping<string, Pick> npc in written.GroupBy(p => p.Npc))
             {
                 var byCategory = npc.ToDictionary(p => p.Key, p => p.Value);
-                foreach (string key in byCategory.Keys.Where(k => AppearanceCategory.EffectiveKey(k) != k).ToList())
+                foreach (string key in byCategory.Keys.Where(k => CategoryKey.EffectiveKey(k) != k).ToList())
                 {
-                    string canonical = AppearanceCategory.EffectiveKey(key);
+                    string canonical = CategoryKey.EffectiveKey(key);
                     string outfitId = byCategory[key];
                     byCategory.Remove(key);
                     if (!byCategory.ContainsKey(canonical))
@@ -743,7 +743,7 @@ namespace NpcOutfitSelector.Tests
         // What a key does once it reaches the game, which is what a player would notice changing.
         internal static string Meaning(string key)
         {
-            CharacterAppearanceData entry = AppearanceCategory.BuildForcedEntry("test.id", key, "S", "P");
+            CharacterAppearanceData entry = AppearanceEntryBuilder.BuildForcedEntry("test.id", key, "S", "P");
             return $"precedence {entry.Precedence}, condition {entry.Condition ?? "(none)"}, "
                 + $"in/out {entry.Indoors}/{entry.Outdoors}, island {entry.IsIslandAttire}";
         }

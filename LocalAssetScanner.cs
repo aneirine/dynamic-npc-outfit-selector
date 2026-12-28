@@ -100,12 +100,12 @@ namespace NpcOutfitSelector
             var result = new Dictionary<string, List<CharacterAppearanceData>>(StringComparer.OrdinalIgnoreCase);
             foreach (LocalAssetFile spriteFile in spriteFiles)
             {
-                string category = AppearanceCategory.NormalizeLocalCondition(spriteFile.RawCondition);
+                string category = AppearanceClassifier.CategoryFromFileName(spriteFile.RawCondition);
                 portraitAssetByKey.TryGetValue(
                     $"{spriteFile.NpcName}::{spriteFile.RawCondition}", out string portraitAsset);
 
-                CharacterAppearanceData entry = AppearanceCategory.BuildLocalEntry(
-                    id: $"{AppearanceConstants.LocalAssetIdPrefix}{spriteFile.NpcName}::{category}::{spriteFile.RawCondition}",
+                CharacterAppearanceData entry = AppearanceEntryBuilder.BuildLocalEntry(
+                    id: new LocalAssetId(spriteFile.NpcName, category, spriteFile.RawCondition).ToString(),
                     category: category,
                     sprite: ToAssetName(spriteFile.RelativePath),
                     portrait: portraitAsset);
@@ -121,43 +121,15 @@ namespace NpcOutfitSelector
             return new LocalAssetScan(result, warnings);
         }
 
-        // A saved pick of one of these files, by exact Id or else by NPC and file name. The Id
-        // also embeds a guess at the condition, which 1.1.0 changed for season files with a
-        // weather or place, so a 1.0.1 pick of such a file only matches the second way. The
-        // file name alone is unique, since the scan skips duplicates.
-        public static CharacterAppearanceData FindSaved(IEnumerable<CharacterAppearanceData> options, string savedId)
+        // A 1.0.1 pick can carry an older guess at the category, so the file name decides.
+        public static CharacterAppearanceData FindSaved(IReadOnlyCollection<CharacterAppearanceData> options, string savedId)
         {
-            List<CharacterAppearanceData> list = options.ToList();
-            CharacterAppearanceData exact = list.FirstOrDefault(a => a.Id == savedId);
-            if (exact is not null || !TryParseId(savedId, out string npcName, out string rawCondition))
+            CharacterAppearanceData exact = options.FirstOrDefault(option => option.Id == savedId);
+            if (exact is not null || !LocalAssetId.TryParse(savedId, out LocalAssetId saved))
             {
                 return exact;
             }
-
-            return list.FirstOrDefault(a =>
-                TryParseId(a.Id, out string optionNpc, out string optionRaw)
-                && optionNpc.Equals(npcName, StringComparison.OrdinalIgnoreCase)
-                && optionRaw.Equals(rawCondition, StringComparison.OrdinalIgnoreCase));
-        }
-
-        // "LocalAsset::{npc}::{category}::{rawCondition}"; the category may itself contain "::".
-        private static bool TryParseId(string id, out string npcName, out string rawCondition)
-        {
-            npcName = rawCondition = null;
-            if (id?.StartsWith(AppearanceConstants.LocalAssetIdPrefix, StringComparison.Ordinal) != true)
-            {
-                return false;
-            }
-
-            string[] parts = id.Split(AppearanceConstants.KeySeparator);
-            if (parts.Length < 4)
-            {
-                return false;
-            }
-
-            npcName = parts[1];
-            rawCondition = parts[^1];
-            return true;
+            return options.FirstOrDefault(option => LocalAssetId.TryParse(option.Id, out LocalAssetId id) && id.IsSameFile(saved));
         }
 
         public static string ToAssetName(string relativePath) =>

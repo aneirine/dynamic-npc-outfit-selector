@@ -60,7 +60,7 @@ namespace NpcOutfitSelector
                         portrait = match.Portrait;
                     }
 
-                    CharacterAppearanceData entry = AppearanceCategory.BuildForcedEntry(
+                    CharacterAppearanceData entry = AppearanceEntryBuilder.BuildForcedEntry(
                         id: $"{IdPrefix}{npcName}.{category}",
                         category: category,
                         sprite: sprite,
@@ -87,7 +87,7 @@ namespace NpcOutfitSelector
             IEnumerable<List<(string Category, CharacterAppearanceData Entry)>> ties = forced
                 .GroupBy(pick => TieKey(pick.Entry))
                 .Where(group => group.Count() > 1)
-                .Select(group => group.OrderBy(pick => pick.Category, Comparer<string>.Create(AppearanceCategory.CompareForTie)).ToList());
+                .Select(group => group.OrderBy(pick => pick.Category, Comparer<string>.Create(CategoryKey.CompareForTie)).ToList());
 
             foreach (List<(string Category, CharacterAppearanceData Entry)> tie in ties)
             {
