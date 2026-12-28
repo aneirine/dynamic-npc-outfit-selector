@@ -301,11 +301,13 @@ namespace NpcOutfitSelector
             {
                 // A real query, unlike Indoor/Outdoor — so the entry's own Indoors/Outdoors fields
                 // stay untouched; the place name already constrains both.
-                queries.Add($"LOCATION_NAME Target {where}");
+                queries.Add($"LOCATION_NAME Target {QuoteIfSpaced(where)}");
             }
 
             return queries.Count > 0 ? string.Join(", ", queries) : null;
         }
+
+        private static string QuoteIfSpaced(string value) => value.Any(char.IsWhiteSpace) ? $"\"{value}\"" : value;
 
         // Indoor/Outdoor is not a game state query: ChooseAppearance checks these two fields
         // separately, and both default to true, so the restriction has to be written into them.

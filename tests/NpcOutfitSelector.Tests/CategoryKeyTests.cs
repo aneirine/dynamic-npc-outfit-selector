@@ -57,6 +57,12 @@ namespace NpcOutfitSelector.Tests
             Assert.Section("Unknown values pass through to the game");
             Assert.Equal("modded weather", Forced("Spring::Weather_RedRain").Condition, "SEASON Spring, WEATHER Target RedRain");
             Assert.True("not mistaken for a place", !Forced("Spring::Weather_RedRain").Condition.Contains("LOCATION_NAME"));
+            string spaced = Forced("Spring::Where_Custom My Place").Condition;
+            Assert.Equal("a place name with spaces is quoted", spaced, "SEASON Spring, LOCATION_NAME Target \"Custom My Place\"");
+            Assert.Equal("so the game reads it as one name",
+                StardewValley.ArgUtility.SplitBySpaceQuoteAware(StardewValley.ArgUtility.SplitQuoteAware(
+                    spaced, ',', System.StringSplitOptions.TrimEntries, keepQuotesAndEscapes: true)[1])[2],
+                "Custom My Place");
             Assert.Equal("modded place", Forced("Spring::Where_ModdedTown").Condition, "SEASON Spring, LOCATION_NAME Target ModdedTown");
             Assert.Equal("both at once", Forced("Spring::Weather_RedRain::Where_ModdedTown").Condition,
                 "SEASON Spring, WEATHER Target RedRain, LOCATION_NAME Target ModdedTown");
