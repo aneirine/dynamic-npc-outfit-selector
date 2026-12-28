@@ -503,8 +503,8 @@ namespace NpcOutfitSelector
                 new CharacterAppearanceData
                 {
                     Id = AppearanceConstants.DefaultAppearanceId,
-                    Sprite = $"Characters/{npcName}",
-                    Portrait = $"Portraits/{npcName}",
+                    Sprite = BaseTextures.Sprite(npcName, data),
+                    Portrait = BaseTextures.Portrait(npcName, data),
                 },
             };
             if (data.Appearance is not null)

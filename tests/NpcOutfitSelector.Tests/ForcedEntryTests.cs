@@ -18,6 +18,7 @@ namespace NpcOutfitSelector.Tests
         {
             OnePickOfEachKind();
             OldAndHandEditedPicks();
+            DefaultForNpcsWithTheirOwnTextureName();
             EveryFixture();
         }
 
@@ -53,6 +54,29 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("two keys for one slot force one entry", string.Join(", ", forced.Select(e => $"{e.Id}={e.Sprite}")),
                 "NpcOutfitSelector.Force.Haley.Island=Characters/Haley_PackSummer, NpcOutfitSelector.Force.Haley.Winter=" + snowSprite);
         }
+
+        private static void DefaultForNpcsWithTheirOwnTextureName()
+        {
+            var data = new Dictionary<string, CharacterData>
+            {
+                ["Leo"] = new() { TextureName = "ParrotBoy" },
+                ["Mister Qi"] = new() { TextureName = "MrQi" },
+                ["Haley"] = new() { TextureName = "" },
+            };
+            var config = new ModConfig();
+            foreach (string npc in data.Keys)
+            {
+                config.SetSelectedOutfitId(npc, "Spring", AppearanceConstants.DefaultAppearanceId);
+            }
+            ForcedEntries.Apply(data, config, LocalOptions());
+
+            Assert.Section("Default uses the texture name the game does");
+            Assert.Equal("Leo", Textures(data["Leo"]), "Characters/ParrotBoy | Portraits/ParrotBoy");
+            Assert.Equal("Mister Qi", Textures(data["Mister Qi"]), "Characters/MrQi | Portraits/MrQi");
+            Assert.Equal("a blank texture name means the NPC's own", Textures(data["Haley"]), "Characters/Haley | Portraits/Haley");
+        }
+
+        private static string Textures(CharacterData npc) => $"{npc.Appearance[0].Sprite} | {npc.Appearance[0].Portrait}";
 
         private static void OnePickOfEachKind()
         {

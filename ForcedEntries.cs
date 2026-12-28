@@ -42,8 +42,8 @@ namespace NpcOutfitSelector
                     string portrait;
                     if (outfitId == AppearanceConstants.DefaultAppearanceId)
                     {
-                        sprite = $"Characters/{npcName}";
-                        portrait = $"Portraits/{npcName}";
+                        sprite = BaseTextures.Sprite(npcName, charData);
+                        portrait = BaseTextures.Portrait(npcName, charData);
                     }
                     else
                     {
