@@ -25,6 +25,7 @@ namespace NpcOutfitSelector
             helper.Events.GameLoop.DayStarted += this.OnDayStarted;
             helper.Events.Display.MenuChanged += this.menu.OnMenuChanged;
             helper.Events.Input.ButtonPressed += this.menu.OnButtonPressed;
+            helper.Events.Input.ButtonPressed += new WardrobeOpener(helper, this.Monitor, this.configStore, catalog, this.menu).OnButtonPressed;
             helper.Events.Content.AssetRequested += this.OnAssetRequested;
         }
 

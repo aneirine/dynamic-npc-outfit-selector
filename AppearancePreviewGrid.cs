@@ -12,17 +12,13 @@ namespace NpcOutfitSelector
 {
     internal sealed class AppearancePreviewGrid : IPageRow
     {
-        private const int TicksPerFrame = 8;
-        private const int MaxWalkFrames = 4;
-
-        private readonly IGameContentHelper content;
+        private readonly OutfitPreviews previews;
         private readonly Point frameSize;
         private readonly List<OutfitCard> cards;
-        private readonly Dictionary<OutfitCard, Texture2D> textures = new();
 
         public AppearancePreviewGrid(IGameContentHelper content, Point frameSize, IEnumerable<CharacterAppearanceData> outfits)
         {
-            this.content = content;
+            this.previews = new OutfitPreviews(content);
             this.frameSize = frameSize;
             this.cards = OutfitCards.LayOut(outfits);
             this.Height = OutfitCards.HeightOf(this.cards);
@@ -57,7 +53,7 @@ namespace NpcOutfitSelector
                 }
                 else if (this.TextureOf(card) is Texture2D texture)
                 {
-                    this.DrawPreview(spriteBatch, texture, preview, isHovered);
+                    OutfitPreviews.Draw(spriteBatch, texture, this.frameSize, preview, isHovered);
                 }
 
                 if (this.IsClickable(card))
@@ -112,39 +108,6 @@ namespace NpcOutfitSelector
         private bool IsClickable(OutfitCard card) =>
             card.IsNoOverride || (card.IsSelectable && this.TextureOf(card) is not null);
 
-        private void DrawPreview(SpriteBatch spriteBatch, Texture2D texture, Rectangle preview, bool isWalking)
-        {
-            int walkFrames = Math.Min(MaxWalkFrames, texture.Width / this.frameSize.X);
-            int frame = isWalking ? Game1.ticks / TicksPerFrame % walkFrames : 0;
-            float scale = OutfitCards.ScaleFor(this.frameSize);
-            spriteBatch.Draw(
-                texture,
-                new Vector2(preview.X, preview.Bottom - (this.frameSize.Y * scale)),
-                new Rectangle(frame * this.frameSize.X, 0, this.frameSize.X, this.frameSize.Y),
-                Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 1f);
-        }
-
-        private Texture2D TextureOf(OutfitCard card)
-        {
-            if (!this.textures.TryGetValue(card, out Texture2D texture))
-            {
-                this.textures[card] = texture = this.LoadTexture(card.Outfit.Sprite);
-            }
-            return texture;
-        }
-
-        private Texture2D LoadTexture(string assetName)
-        {
-            try
-            {
-                Texture2D texture = this.content.Load<Texture2D>(assetName);
-                bool fits = texture.Width >= this.frameSize.X && texture.Height >= this.frameSize.Y && texture.Width % this.frameSize.X == 0;
-                return fits ? texture : null;
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
+        private Texture2D TextureOf(OutfitCard card) => this.previews.TextureOf(card.Outfit.Sprite, this.frameSize);
     }
 }

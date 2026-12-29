@@ -78,19 +78,22 @@ namespace NpcOutfitSelector
                     this.ApplySearchNextTick();
                 }
             }
-            else if (Context.IsPlayerFree && this.configStore.Config.MenuHotkey?.JustPressed() == true && this.gmcm.Api is not null)
-            {
-                this.searchQuery = "";
-                this.Build();
-                this.gmcm.ShowOwnPage();
-            }
+        }
+
+        public bool CanOpen => this.gmcm.Api is not null;
+
+        public void Open()
+        {
+            this.searchQuery = "";
+            this.Build();
+            this.gmcm.ShowOwnPage();
         }
 
         public void Build()
         {
             if (this.gmcm.Api is null)
             {
-                this.monitor.LogOnce("Install Generic Mod Config Menu to pick outfits in game; without it only config.json is used.", LogLevel.Info);
+                this.monitor.LogOnce("Install Generic Mod Config Menu to pick outfits for weather, places and festivals; without it only the outfit window opens.", LogLevel.Info);
                 return;
             }
 
@@ -180,8 +183,8 @@ namespace NpcOutfitSelector
                 this.manifest,
                 getValue: () => this.Draft.Hotkey,
                 setValue: value => this.Draft.Current.MenuHotkey = value,
-                name: () => "Open this menu",
-                tooltip: () => "Opens this page directly while playing. Clear it to disable the shortcut.",
+                name: () => "Open the outfit window",
+                tooltip: () => "Opens the outfit window while playing. Clear it to disable the shortcut.",
                 fieldId: HotkeyFieldId);
 
             api.AddTextOption(
@@ -350,27 +353,10 @@ namespace NpcOutfitSelector
                 return;
             }
 
-            this.helper.GameContent.InvalidateCache(OutfitCatalog.AssetName);
-            if (Context.IsWorldReady)
-            {
-                // The game itself only looks again when an NPC changes location.
-                foreach (string npcName in this.configStore.NpcsPickedThisSession)
-                {
-                    Game1.getCharacterFromName(npcName)?.reloadSprite(onlyAppearance: true);
-                }
-            }
+            SavedPicks.ShowInGame(this.helper.GameContent, this.configStore);
         }
 
-        private string NoticeText()
-        {
-            if (this.configStore.LoadError is null)
-            {
-                return this.configStore.EmptyFileWarning;
-            }
-            return "config.json could not be read, so this page can't save. Your file hasn't been changed. "
-                + "Fix the mistake in it (or move it away to start over), then reopen this menu."
-                + this.configStore.RestoreHint + " The SMAPI log has the details.";
-        }
+        private string NoticeText() => SavedPicks.NoticeFor(this.configStore);
 
         private int NoticeHeight() =>
             this.NoticeText() is string text ? (int)Game1.smallFont.MeasureString(WrapToPanel(text)).Y : 0;

@@ -8,13 +8,16 @@ namespace NpcOutfitSelector
 {
     internal sealed class MenuButton : IPageRow
     {
-        private const int MinWidth = 180;
         private const int LabelPadding = 24;
         private const int NoteGap = 16;
 
         private static readonly Rectangle FrameSource = new(432, 439, 9, 9);
 
         public int Height => 48;
+
+        public int MinWidth { get; init; } = 180;
+
+        public int Width => Math.Max(this.MinWidth, (int)Game1.smallFont.MeasureString(this.Label()).X + (2 * LabelPadding));
 
         public Func<string> Label { get; init; }
 
@@ -47,16 +50,15 @@ namespace NpcOutfitSelector
         {
             if (this.IsEnabled() && this.BoundsAt(topLeft).Contains(cursor))
             {
-                Game1.playSound(this.Sound);
+                if (this.Sound is not null)
+                {
+                    Game1.playSound(this.Sound);
+                }
                 this.OnClick();
             }
         }
 
-        private Rectangle BoundsAt(Point topLeft)
-        {
-            int labelWidth = (int)Game1.smallFont.MeasureString(this.Label()).X;
-            return new Rectangle(topLeft.X, topLeft.Y, Math.Max(MinWidth, labelWidth + (2 * LabelPadding)), this.Height);
-        }
+        private Rectangle BoundsAt(Point topLeft) => new(topLeft.X, topLeft.Y, this.Width, this.Height);
 
         private void DrawText(SpriteBatch spriteBatch, string text, float x, int top, float opacity)
         {
