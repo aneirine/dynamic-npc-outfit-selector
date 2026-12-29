@@ -15,7 +15,7 @@ namespace NpcOutfitSelector
         private const int ScrollStep = 72;
         private const int TextPadding = 12;
 
-        private static readonly Rectangle BoxSource = new(384, 396, 15, 15);
+        private static readonly Rectangle BoxSource = new(403, 373, 9, 9);
         private static readonly Rectangle TrackSource = new(403, 383, 6, 6);
         private static readonly Rectangle ThumbSource = new(435, 463, 6, 10);
         private static readonly Color PickedColor = new(96, 160, 72);
@@ -485,13 +485,13 @@ namespace NpcOutfitSelector
                 b.Draw(Game1.staminaRect, new Rectangle(tile.X + 8, tile.Bottom - 8, tile.Width - 16, 4), Game1.textColor);
             }
 
-            DrawText(b, season, new Rectangle(tile.X + 6, tile.Y + 4, tile.Width - 12, 32), isCentered: true);
+            DrawText(b, season, new Rectangle(tile.X + 10, tile.Y + 6, tile.Width - 20, 32), isCentered: true);
             string status = pick.SavedId is null ? "Not set" : pick.Outfit is null ? "Missing" : "Picked";
             if (pick.NarrowerPicks > 0)
             {
                 status += $" +{pick.NarrowerPicks}";
             }
-            DrawText(b, status, new Rectangle(tile.X + 6, tile.Bottom - 40, tile.Width - 12, 32), pick.SavedId is null ? 0.6f : 1f, isCentered: true);
+            DrawText(b, status, new Rectangle(tile.X + 10, tile.Bottom - 42, tile.Width - 20, 32), pick.SavedId is null ? 0.6f : 1f, isCentered: true);
 
             if (!this.layout.IsCompact && pick.Outfit is not null && this.TextureOf(this.model.Npc, pick.Outfit) is Texture2D texture)
             {

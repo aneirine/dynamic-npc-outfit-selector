@@ -14,9 +14,9 @@ namespace NpcOutfitSelector
 
         public Rectangle Preview => new(this.Bounds.X + 8, this.Bounds.Y + 8, this.Bounds.Width - 16, 96);
 
-        public Rectangle RadioButton => new(this.Bounds.Right - 31, this.Bounds.Y + 4, 27, 27);
+        public Rectangle RadioButton => new(this.Bounds.Right - 37, this.Bounds.Y + 10, 27, 27);
 
-        public Rectangle Label => new(this.Bounds.X + 6, this.Bounds.Bottom - 38, this.Bounds.Width - 12, 34);
+        public Rectangle Label => new(this.Bounds.X + 8, this.Bounds.Bottom - 42, this.Bounds.Width - 16, 34);
     }
 
     internal sealed record WardrobeCards(IReadOnlyList<WardrobeCard> Cards, IReadOnlyList<(string Text, int Top)> Headers, int Height)
