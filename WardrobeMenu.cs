@@ -24,6 +24,7 @@ namespace NpcOutfitSelector
         private readonly IGameContentHelper content;
         private readonly ConfigStore store;
         private readonly WardrobeModel model;
+        private readonly IReadOnlyList<(string Id, string Name)> mods;
         private readonly OutfitPreviews previews;
         private readonly TextBox searchBox;
         private readonly ScrollArea npcScroll = new();
@@ -42,11 +43,12 @@ namespace NpcOutfitSelector
         private string saveResult;
         private string tooltip;
 
-        public WardrobeMenu(IGameContentHelper content, ConfigStore store, WardrobeModel model)
+        public WardrobeMenu(IGameContentHelper content, ConfigStore store, WardrobeModel model, IReadOnlyList<(string Id, string Name)> mods)
         {
             this.content = content;
             this.store = store;
             this.model = model;
+            this.mods = mods;
             this.previews = new OutfitPreviews(content);
             this.searchBox = new TextBox(Game1.content.Load<Texture2D>("LooseSprites\\textBox"), null, Game1.smallFont, Game1.textColor)
             {
@@ -88,6 +90,7 @@ namespace NpcOutfitSelector
             this.Relayout();
             this.RefreshToday();
             this.RevealNpc();
+            this.RevealPick();
         }
 
         // Null without GMCM, which has the page for the other conditions.
@@ -249,6 +252,15 @@ namespace NpcOutfitSelector
             }
         }
 
+        private void RevealPick()
+        {
+            this.cardScroll.ScrollTo(0);
+            if (this.cards.Cards.FirstOrDefault(this.IsPicked) is WardrobeCard picked)
+            {
+                this.cardScroll.Reveal(picked.Bounds.Y, picked.Bounds.Height);
+            }
+        }
+
         private void RefreshToday()
         {
             this.todayNpc = Game1.getCharacterFromName(this.model.Npc.Name);
@@ -308,7 +320,7 @@ namespace NpcOutfitSelector
                 Game1.playSound("smallSelect");
                 this.model.SelectNpc(npc);
                 this.LayOutCards();
-                this.cardScroll.ScrollTo(0);
+                this.RevealPick();
                 this.RefreshToday();
             }
         }
@@ -321,7 +333,7 @@ namespace NpcOutfitSelector
                 Game1.playSound("smallSelect");
                 this.model.SelectSeason(AppearanceConstants.Seasons[index]);
                 this.LayOutCards();
-                this.cardScroll.ScrollTo(0);
+                this.RevealPick();
             }
         }
 
@@ -435,11 +447,11 @@ namespace NpcOutfitSelector
             b.Draw(Game1.staminaRect, bounds, Game1.textColor * 0.6f);
             bounds.Inflate(-2, -2);
             b.Draw(Game1.staminaRect, bounds, new Color(255, 228, 170));
-            if (pick.SavedId is null && pick.NarrowerPicks > 0)
+            if (pick.SavedId is null && pick.NarrowerPicks.Count > 0)
             {
                 bounds.Width /= 2;
             }
-            if (pick.SavedId is not null || pick.NarrowerPicks > 0)
+            if (pick.SavedId is not null || pick.NarrowerPicks.Count > 0)
             {
                 b.Draw(Game1.staminaRect, bounds, PickedColor);
             }
@@ -486,12 +498,9 @@ namespace NpcOutfitSelector
             }
 
             DrawText(b, season, new Rectangle(tile.X + 10, tile.Y + 6, tile.Width - 20, 32), isCentered: true);
-            string status = pick.SavedId is null ? "Not set" : pick.Outfit is null ? "Missing" : "Picked";
-            if (pick.NarrowerPicks > 0)
-            {
-                status += $" +{pick.NarrowerPicks}";
-            }
-            DrawText(b, status, new Rectangle(tile.X + 10, tile.Bottom - 42, tile.Width - 20, 32), pick.SavedId is null ? 0.6f : 1f, isCentered: true);
+            var line = new Rectangle(tile.X + 10, tile.Bottom - 42, tile.Width - 20, 32);
+            string status = OutfitLabels.SeasonStatus(pick, text => Game1.smallFont.MeasureString(text).X <= line.Width);
+            DrawText(b, status, line, pick.SavedId is null ? 0.6f : 1f, isCentered: true);
 
             if (!this.layout.IsCompact && pick.Outfit is not null && this.TextureOf(this.model.Npc, pick.Outfit) is Texture2D texture)
             {
@@ -512,7 +521,9 @@ namespace NpcOutfitSelector
                 : pick.Outfit is null
                     ? $"{season}: {pick.SavedId}\nThis outfit isn't installed now. The pick is kept."
                     : $"{season}: {pick.SavedId}";
-            return pick.NarrowerPicks > 0 ? $"{text}\n+{pick.NarrowerPicks} for some weather or place" : text;
+            return pick.NarrowerPicks.Count > 0
+                ? $"{text}\nAnother outfit when it's:\n{string.Join("\n", pick.NarrowerPicks.Select(condition => "- " + condition))}"
+                : text;
         }
 
         private void DrawHeading(SpriteBatch b)
@@ -552,15 +563,17 @@ namespace NpcOutfitSelector
             }
             if (hovered is not null)
             {
-                this.tooltip = TooltipFor(hovered);
+                this.tooltip = this.TooltipFor(hovered);
             }
         }
 
         private void DrawCard(SpriteBatch b, WardrobeCard card, Point origin, bool isHovered)
         {
-            bool isPicked = this.IsPicked(card);
-            DrawBox(b, At(card.Bounds, origin), isPicked ? new Color(206, 235, 176) : isHovered ? SelectedTint : Color.White);
-            if (!card.IsNoPick && this.TextureOf(this.model.Npc, card.Outfit) is Texture2D texture)
+            if (card.IsNoPick)
+            {
+                b.Draw(Game1.staminaRect, At(card.Preview, origin), Color.White * (isHovered ? 0.4f : 0.25f));
+            }
+            else if (this.TextureOf(this.model.Npc, card.Outfit) is Texture2D texture)
             {
                 OutfitPreviews.Draw(b, texture, OutfitCards.FrameSizeOf(this.model.Npc.Data), At(card.Preview, origin), isHovered);
             }
@@ -568,19 +581,25 @@ namespace NpcOutfitSelector
             {
                 b.Draw(
                     Game1.mouseCursors, At(card.RadioButton, origin),
-                    isPicked ? OptionsCheckbox.sourceRectChecked : OptionsCheckbox.sourceRectUnchecked, Color.White);
+                    this.IsPicked(card) ? OptionsCheckbox.sourceRectChecked : OptionsCheckbox.sourceRectUnchecked, Color.White);
             }
-            string label = card.IsNoPick ? "No pick" : OutfitLabels.Short(card.Outfit.Id, this.model.Npc.Name);
-            DrawText(b, label, At(card.Label, origin), isCentered: true);
         }
 
-        private static string TooltipFor(WardrobeCard card)
+        private string TooltipFor(WardrobeCard card)
         {
             if (card.IsNoPick)
             {
                 return "No pick\nThe game or your outfit mods decide.";
             }
-            return card.HasId ? card.Outfit.Id : "(no id, can't be picked)";
+            if (!card.HasId)
+            {
+                return "(no id, can't be picked)";
+            }
+            string id = card.Outfit.Id;
+            string source = LocalAssetId.TryParse(id, out _) ? "Your own PNG" : OutfitLabels.ModOf(id, this.mods) ?? id;
+            string name = OutfitLabels.Short(id, this.model.Npc.Name);
+            string text = source == name ? name : $"{name}\n{source}";
+            return this.CanPick(card) ? text : $"{text}\nIts image can't be loaded, so it can't be picked.";
         }
 
         private void DrawFooter(SpriteBatch b)

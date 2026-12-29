@@ -42,6 +42,7 @@ namespace NpcOutfitSelector
         private List<NpcOutfits> npcsOnPage = new();
         private string[] categories = AppearanceConstants.Seasons;
         private string searchQuery = "";
+        private string characterFromWindow;
         private int searchingScreenId;
         private bool isReopening;
 
@@ -64,6 +65,7 @@ namespace NpcOutfitSelector
             // Registering again would leave the page on screen drawing options that no longer exist.
             if (GmcmLink.IsGmcmMenu(e.NewMenu) && !this.gmcm.IsOwnPage(e.NewMenu))
             {
+                this.DropFilterFromWindow();
                 this.Build();
             }
         }
@@ -82,11 +84,21 @@ namespace NpcOutfitSelector
 
         public bool CanOpen => this.gmcm.Api is not null;
 
-        public void Open()
+        public void Open(string npcName)
         {
-            this.searchQuery = "";
+            this.searchQuery = this.characterFromWindow = npcName;
             this.Build();
             this.gmcm.ShowOwnPage();
+        }
+
+        // Someone opening the page from GMCM's own list didn't ask for a filter.
+        private void DropFilterFromWindow()
+        {
+            if (this.characterFromWindow is not null && this.searchQuery == this.characterFromWindow)
+            {
+                this.searchQuery = "";
+            }
+            this.characterFromWindow = null;
         }
 
         public void Build()

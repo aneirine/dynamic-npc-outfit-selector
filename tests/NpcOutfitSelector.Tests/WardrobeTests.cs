@@ -19,10 +19,13 @@ namespace NpcOutfitSelector.Tests
             ResetIsUndoable();
             UnreadableConfigIsNotReplaced();
             Labels();
+            ModNames();
+            SeasonTiles();
             Today();
             Cards();
             Scrolling();
             LayoutFits();
+            LargeScreens();
         }
 
         private static void PicksStayInTheDraft()
@@ -62,9 +65,9 @@ namespace NpcOutfitSelector.Tests
             WardrobeModel model = file.Open();
             SeasonPick spring = model.PickFor(model.Npc, "Spring");
             Assert.Equal("a key in lower case is the season's pick", spring.SavedId, "pack.HaleyA");
-            Assert.Equal("one narrower pick, not counting the empty one", spring.NarrowerPicks, 1);
+            Assert.Equal("one narrower pick, not counting the empty one", string.Join("; ", spring.NarrowerPicks), "raining");
             Assert.Equal("the open season's first", string.Join("; ", model.OtherConditions()), "Spring, raining; Luau; Any day, snowing");
-            Assert.Equal("a season without any", model.PickFor(model.Npc, "Fall").NarrowerPicks, 0);
+            Assert.Equal("a season without any", model.PickFor(model.Npc, "Fall").NarrowerPicks.Count, 0);
 
             model.Pick("pack.HaleyB");
             model.Save();
@@ -74,7 +77,7 @@ namespace NpcOutfitSelector.Tests
 
             model.ClearPick();
             model.Save();
-            Assert.Equal("clearing the season keeps its narrower pick", model.PickFor(model.Npc, "Spring").NarrowerPicks, 1);
+            Assert.Equal("clearing the season keeps its narrower pick", model.PickFor(model.Npc, "Spring").NarrowerPicks.Count, 1);
         }
 
         private static void EveryOldConfigSurvives()
@@ -180,6 +183,31 @@ namespace NpcOutfitSelector.Tests
             Assert.Equal("no room at all", OutfitLabels.Fit("Spring", 2, text => text.Length), "");
         }
 
+        private static void ModNames()
+        {
+            Assert.Section("Wardrobe: which mod an outfit is from");
+            var mods = new List<(string, string)> { ("Author.Pack", "Pack"), ("Author.Pack.Extra", "Extra"), ("Author", "Short") };
+            Assert.Equal("the id's start", OutfitLabels.ModOf("Author.Pack.HaleyFall", mods), "Pack");
+            Assert.Equal("the longest match wins", OutfitLabels.ModOf("author.pack.extra_Haley", mods), "Extra");
+            Assert.Equal("only whole parts match", OutfitLabels.ModOf("Author.Package.Haley", mods), "Short");
+            Assert.Equal("unknown", OutfitLabels.ModOf("Default", mods), null);
+            Assert.Equal("the bare mod id isn't an outfit of it", OutfitLabels.ModOf("Author.Pack", mods), "Short");
+        }
+
+        private static void SeasonTiles()
+        {
+            Assert.Section("Wardrobe: what a season tile says");
+            string Status(string savedId, bool installed, bool fits, params string[] narrower) =>
+                OutfitLabels.SeasonStatus(new SeasonPick(savedId, installed ? Outfit(savedId) : null, narrower), _ => fits);
+            Assert.Equal("nothing", Status(null, false, true), "Not set");
+            Assert.Equal("picked", Status("a", true, true), "Picked");
+            Assert.Equal("not installed", Status("a", false, true, "indoors"), "Missing");
+            Assert.Equal("picked and one more", Status("a", true, true, "indoors"), "+ indoors");
+            Assert.Equal("one condition only", Status(null, false, true, "indoors"), "Only indoors");
+            Assert.Equal("too long to name", Status(null, false, false, "snowing, outdoors"), "Only 1 condition");
+            Assert.Equal("several", Status("a", true, true, "indoors", "raining"), "+ 2 conditions");
+        }
+
         private static void Today()
         {
             Assert.Section("Wardrobe: what the NPC wears today and why");
@@ -203,15 +231,18 @@ namespace NpcOutfitSelector.Tests
             {
                 Outfit("Default"), Outfit("pack.Fall", "SEASON Fall"), Outfit("pack.Spring", "SEASON Spring"), Outfit("pack.Any"), new() { Id = "pack.NoSprite" },
             };
-            WardrobeCards cards = WardrobeCards.LayOut(outfits, "Spring", width: 270);
+            WardrobeCards cards = WardrobeCards.LayOut(outfits, "Spring", width: 160);
             Assert.Equal("order", string.Join(", ", cards.Cards.Select(card => card.Outfit?.Id ?? "(no pick)")),
                 "(no pick), Default, pack.Spring, pack.Fall, pack.Any");
             Assert.Equal("headers", string.Join(", ", cards.Headers.Select(header => header.Text)), "For Spring, Other outfits");
-            Assert.Equal("two fit in a row, the third wraps", cards.Cards[2].Bounds, new Rectangle(0, 188, 124, 144));
+            Assert.Equal("two fit in a row, the third wraps", cards.Cards[2].Bounds, new Rectangle(0, 224, 76, 174));
+            Assert.Equal("the checkbox is under the character", cards.Cards.All(card =>
+                card.Preview.Bottom < card.RadioButton.Top && card.Bounds.Contains(card.Preview) && card.Bounds.Contains(card.RadioButton)
+                && card.Preview.Center.X == card.RadioButton.Center.X), true);
             Assert.Equal("the last card ends inside the height", cards.Cards.Max(card => card.Bounds.Bottom) <= cards.Height, true);
             Assert.Equal("cards don't overlap",
                 cards.Cards.Any(a => cards.Cards.Any(b => a != b && a.Bounds.Intersects(b.Bounds))), false);
-            Assert.Equal("a season's outfits all in one group", WardrobeCards.LayOut(outfits.Take(1), "Spring", 270).Headers.Count, 1);
+            Assert.Equal("a season's outfits all in one group", WardrobeCards.LayOut(outfits.Take(1), "Spring", 160).Headers.Count, 1);
             Assert.Equal("one column when there's no room", WardrobeCards.LayOut(outfits, "Spring", 50).Cards.All(card => card.Bounds.X == 0), true);
         }
 
@@ -244,7 +275,7 @@ namespace NpcOutfitSelector.Tests
         {
             Assert.Section("Wardrobe: the window fits the screen at every UI scale");
             foreach ((int width, int height, bool showsWholeCard) in new[]
-                { (1920, 1080, true), (1280, 720, true), (1707, 960, true), (1024, 576, true), (853, 480, false) })
+                { (3840, 2160, true), (2560, 1440, true), (1920, 1080, true), (1280, 720, true), (1707, 960, true), (1024, 576, true), (853, 480, false) })
             {
                 WardrobeLayout layout = WardrobeLayout.For(width, height);
                 Rectangle[] parts = layout.SeasonTiles
@@ -256,6 +287,14 @@ namespace NpcOutfitSelector.Tests
                 Assert.Equal($"{size}: nothing overlaps", parts.Where((a, i) => parts.Skip(i + 1).Any(b => a.Intersects(b))).Any(), false);
                 Assert.Equal($"{size}: a whole card shows", layout.Cards.Height >= WardrobeCards.HeaderHeight + WardrobeCards.CardHeight, showsWholeCard);
             }
+        }
+
+        private static void LargeScreens()
+        {
+            Assert.Section("Wardrobe: the window grows with the screen");
+            Assert.Equal("1080p stays as it was", WardrobeLayout.For(1920, 1080).Window.Size, new Point(1248, 900));
+            Assert.Equal("1440p", WardrobeLayout.For(2560, 1440).Window.Size, new Point(1664, 1152));
+            Assert.Equal("4K stops at a readable size", WardrobeLayout.For(3840, 2160).Window.Size, new Point(2000, 1500));
         }
 
         private static HashSet<string> AllPicks(ModConfig config) =>

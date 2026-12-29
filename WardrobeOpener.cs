@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -51,15 +52,18 @@ namespace NpcOutfitSelector
             }
 
             var model = new WardrobeModel(this.store, npcs, Game1.season.ToString());
-            Game1.activeClickableMenu = new WardrobeMenu(this.helper.GameContent, this.store, model)
+            Game1.activeClickableMenu = new WardrobeMenu(this.helper.GameContent, this.store, model, this.InstalledMods())
             {
-                OpenMoreConditions = this.gmcmPage.CanOpen ? this.OpenGmcmPageNextTick : null,
+                OpenMoreConditions = this.gmcmPage.CanOpen ? () => this.OpenGmcmPageNextTick(model.Npc.Name) : null,
             };
             Game1.playSound("bigSelect");
         }
 
+        private List<(string Id, string Name)> InstalledMods() =>
+            this.helper.ModRegistry.GetAll().Select(mod => (mod.Manifest.UniqueID, mod.Manifest.Name)).ToList();
+
         // The click that asks for it is still being handled by the closing window.
-        private void OpenGmcmPageNextTick()
+        private void OpenGmcmPageNextTick(string npcName)
         {
             int screenId = Context.ScreenId;
             void OnUpdateTicked(object sender, UpdateTickedEventArgs e)
@@ -71,7 +75,7 @@ namespace NpcOutfitSelector
                 this.helper.Events.GameLoop.UpdateTicked -= OnUpdateTicked;
                 if (Context.IsPlayerFree)
                 {
-                    this.gmcmPage.Open();
+                    this.gmcmPage.Open(npcName);
                 }
             }
             this.helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;

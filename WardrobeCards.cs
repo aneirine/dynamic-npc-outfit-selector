@@ -12,26 +12,26 @@ namespace NpcOutfitSelector
 
         public bool HasId => this.Outfit is null || !string.IsNullOrWhiteSpace(this.Outfit.Id);
 
-        public Rectangle Preview => new(this.Bounds.X + 8, this.Bounds.Y + 8, this.Bounds.Width - 16, 96);
+        public Rectangle Preview => new(
+            this.Bounds.X + ((this.Bounds.Width - OutfitCards.PreviewWidth) / 2), this.Bounds.Y, OutfitCards.PreviewWidth, OutfitCards.PreviewHeight);
 
-        public Rectangle RadioButton => new(this.Bounds.Right - 37, this.Bounds.Y + 10, 27, 27);
-
-        public Rectangle Label => new(this.Bounds.X + 8, this.Bounds.Bottom - 42, this.Bounds.Width - 16, 34);
+        public Rectangle RadioButton => new(
+            this.Bounds.X + ((this.Bounds.Width - OutfitCards.RadioSize) / 2), this.Bounds.Bottom - OutfitCards.RadioSize, OutfitCards.RadioSize, OutfitCards.RadioSize);
     }
 
     internal sealed record WardrobeCards(IReadOnlyList<WardrobeCard> Cards, IReadOnlyList<(string Text, int Top)> Headers, int Height)
     {
-        public const int CardWidth = 124;
-        public const int CardHeight = 144;
+        public const int CardWidth = 76;
+        public const int CardHeight = OutfitCards.PreviewHeight + OutfitCards.RadioGap + OutfitCards.RadioSize;
         public const int HeaderHeight = 36;
-        private const int Gap = 8;
+        private const int RowGap = 14;
 
         public static WardrobeCards LayOut(IEnumerable<CharacterAppearanceData> outfits, string season, int width)
         {
             ILookup<bool, CharacterAppearanceData> bySeason = outfits
                 .Where(outfit => !string.IsNullOrWhiteSpace(outfit.Sprite))
                 .ToLookup(outfit => IsFor(outfit, season));
-            int columns = Math.Max(1, (width + Gap) / (CardWidth + Gap));
+            int columns = Math.Max(1, width / CardWidth);
 
             var cards = new List<WardrobeCard>();
             var headers = new List<(string, int)>();
@@ -48,9 +48,9 @@ namespace NpcOutfitSelector
                 {
                     cards.Add(new WardrobeCard(
                         group[i],
-                        new Rectangle(i % columns * (CardWidth + Gap), top + (i / columns * (CardHeight + Gap)), CardWidth, CardHeight)));
+                        new Rectangle(i % columns * CardWidth, top + (i / columns * (CardHeight + RowGap)), CardWidth, CardHeight)));
                 }
-                top += ((group.Count + columns - 1) / columns * (CardHeight + Gap));
+                top += ((group.Count + columns - 1) / columns * (CardHeight + RowGap));
             }
 
             AddGroup($"For {season}", bySeason[true].Prepend(null).ToList());

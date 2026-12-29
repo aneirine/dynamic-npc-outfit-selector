@@ -5,7 +5,7 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector
 {
-    internal sealed record SeasonPick(string SavedId, CharacterAppearanceData Outfit, int NarrowerPicks);
+    internal sealed record SeasonPick(string SavedId, CharacterAppearanceData Outfit, IReadOnlyList<string> NarrowerPicks);
 
     internal sealed class WardrobeModel
     {
@@ -56,7 +56,7 @@ namespace NpcOutfitSelector
             return new SeasonPick(
                 savedId,
                 savedId is null ? null : LocalAssetScanner.FindSaved(npc.Outfits, savedId),
-                this.OtherKeysOf(npc).Count(key => IsBase(key, season)));
+                this.OtherKeysOf(npc).Where(key => IsBase(key, season)).Select(OutfitLabels.Narrowing).ToList());
         }
 
         public void Pick(string outfitId) => this.draft.Current.SetSelectedOutfitId(this.Npc.Name, this.Season, outfitId);

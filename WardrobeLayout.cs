@@ -42,8 +42,8 @@ namespace NpcOutfitSelector
         {
             bool isCompact = screenHeight < CompactBelow;
             int margin = isCompact ? 16 : 32;
-            int width = Math.Min(1240, screenWidth - (2 * margin));
-            int height = Math.Min(900, screenHeight - (2 * margin));
+            int width = Math.Min(Math.Clamp(screenWidth * 65 / 100, 1240, 2000), screenWidth - (2 * margin));
+            int height = Math.Min(Math.Clamp(screenHeight * 80 / 100, 900, 1500), screenHeight - (2 * margin));
             var window = new Rectangle((screenWidth - width) / 2, (screenHeight - height) / 2, width, height);
 
             int gap = isCompact ? 8 : 12;
