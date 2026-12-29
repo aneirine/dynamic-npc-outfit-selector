@@ -14,11 +14,13 @@ namespace NpcOutfitSelector
     {
         private const int ScrollStep = 72;
         private const int TextPadding = 12;
+        private const int MaxTilePreviews = 4;
+        private const int TilePreviewWidth = 40;
 
         private static readonly Rectangle BoxSource = new(403, 373, 9, 9);
         private static readonly Rectangle TrackSource = new(403, 383, 6, 6);
         private static readonly Rectangle ThumbSource = new(435, 463, 6, 10);
-        private static readonly Color PickedColor = new(96, 160, 72);
+        private static readonly Color RandomColor = new(52, 84, 156);
         private static readonly Color SelectedTint = Color.Wheat;
 
         private readonly IGameContentHelper content;
@@ -178,6 +180,7 @@ namespace NpcOutfitSelector
             }
             this.ClickNpc(cursor);
             this.ClickSeason(cursor);
+            this.ClickMode(cursor);
             this.ClickCard(cursor);
         }
 
@@ -266,21 +269,14 @@ namespace NpcOutfitSelector
             this.todayNpc = Game1.getCharacterFromName(this.model.Npc.Name);
             this.today = this.todayNpc is null
                 ? null
-                : TodayOutfit.From(this.todayNpc.LastAppearanceId, this.model.Npc, this.store.Config);
+                : TodayOutfit.From(this.todayNpc.LastAppearanceId, this.model.Npc, TodaysPicks.From(this.store));
         }
 
         private void Save()
         {
-            if (this.model.Save())
-            {
-                SavedPicks.ShowInGame(this.content, this.store);
-                this.RefreshToday();
-                this.saveResult = "Saved";
-            }
-            else
-            {
-                this.saveResult = "Not saved, see the SMAPI log";
-            }
+            this.saveResult = this.model.Save() ? "Saved" : "Not saved, see the SMAPI log";
+            SavedPicks.ShowInGame(this.content, this.store);
+            this.RefreshToday();
         }
 
         private void LeaveForMoreConditions()
@@ -337,9 +333,22 @@ namespace NpcOutfitSelector
             }
         }
 
+        private void ClickMode(Point cursor)
+        {
+            bool isRandom = this.layout.RandomButton.Contains(cursor);
+            if ((isRandom || this.layout.SameButton.Contains(cursor)) && isRandom != this.model.IsRandom && this.model.CanUseRandom)
+            {
+                Game1.playSound("drumkit6");
+                this.saveResult = null;
+                this.model.SetRandom(isRandom);
+                this.RevealPick();
+            }
+        }
+
         private void ClickCard(Point cursor)
         {
-            if (this.CardAt(cursor) is not WardrobeCard card || !this.CanPick(card) || this.IsPicked(card))
+            if (this.CardAt(cursor) is not WardrobeCard card || !this.CanPick(card)
+                || (this.IsPicked(card) && (card.IsNoPick || !this.model.IsRandom)))
             {
                 return;
             }
@@ -380,7 +389,7 @@ namespace NpcOutfitSelector
         private bool IsPicked(WardrobeCard card)
         {
             SeasonPick pick = this.model.PickFor(this.model.Npc, this.model.Season);
-            return card.IsNoPick ? pick.SavedId is null : pick.Outfit is not null && card.Outfit.Id == pick.Outfit.Id;
+            return card.IsNoPick ? pick.SavedId is null : pick.Outfits.Any(outfit => outfit.Id == card.Outfit.Id);
         }
 
         private Texture2D TextureOf(NpcOutfits npc, StardewValley.GameData.Characters.CharacterAppearanceData outfit) =>
@@ -434,27 +443,7 @@ namespace NpcOutfitSelector
             }
 
             int textX = face.Right + 8;
-            DrawText(b, npc.Name, new Rectangle(textX, row.Y + 6, row.Right - textX - 6, 34));
-            for (int i = 0; i < AppearanceConstants.Seasons.Length; i++)
-            {
-                this.DrawSeasonMark(b, this.model.PickFor(npc, AppearanceConstants.Seasons[i]), new Rectangle(textX + (i * 24), row.Y + 46, 20, 12));
-            }
-        }
-
-        // Full: an outfit for the whole season. Half: only for some weather or place in it.
-        private void DrawSeasonMark(SpriteBatch b, SeasonPick pick, Rectangle bounds)
-        {
-            b.Draw(Game1.staminaRect, bounds, Game1.textColor * 0.6f);
-            bounds.Inflate(-2, -2);
-            b.Draw(Game1.staminaRect, bounds, new Color(255, 228, 170));
-            if (pick.SavedId is null && pick.NarrowerPicks.Count > 0)
-            {
-                bounds.Width /= 2;
-            }
-            if (pick.SavedId is not null || pick.NarrowerPicks.Count > 0)
-            {
-                b.Draw(Game1.staminaRect, bounds, PickedColor);
-            }
+            DrawText(b, npc.Name, new Rectangle(textX, face.Y, row.Right - textX - 6, face.Height));
         }
 
         private void DrawToday(SpriteBatch b)
@@ -500,12 +489,11 @@ namespace NpcOutfitSelector
             DrawText(b, season, new Rectangle(tile.X + 10, tile.Y + 6, tile.Width - 20, 32), isCentered: true);
             var line = new Rectangle(tile.X + 10, tile.Bottom - 42, tile.Width - 20, 32);
             string status = OutfitLabels.SeasonStatus(pick, text => Game1.smallFont.MeasureString(text).X <= line.Width);
-            DrawText(b, status, line, pick.SavedId is null ? 0.6f : 1f, isCentered: true);
-
-            if (!this.layout.IsCompact && pick.Outfit is not null && this.TextureOf(this.model.Npc, pick.Outfit) is Texture2D texture)
+            DrawText(
+                b, status, line, pick.SavedId is null ? 0.6f : 1f, isCentered: true, color: pick.IsRandom && pick.Outfits.Count > 0 ? RandomColor : null);
+            if (!this.layout.IsCompact)
             {
-                OutfitPreviews.Draw(
-                    b, texture, OutfitCards.FrameSizeOf(this.model.Npc.Data), new Rectangle(tile.X + 8, tile.Y + 38, tile.Width - 16, 64), isWalking: isHovered);
+                this.DrawTilePreviews(b, pick, new Rectangle(tile.X + 8, tile.Y + 36, tile.Width - 16, 60), isHovered);
             }
 
             if (isHovered)
@@ -514,9 +502,26 @@ namespace NpcOutfitSelector
             }
         }
 
+        private void DrawTilePreviews(SpriteBatch b, SeasonPick pick, Rectangle area, bool isWalking)
+        {
+            List<Texture2D> textures = pick.Outfits
+                .Select(outfit => this.TextureOf(this.model.Npc, outfit))
+                .Where(texture => texture is not null)
+                .Take(MaxTilePreviews)
+                .ToList();
+            int left = area.Center.X - (textures.Count * TilePreviewWidth / 2);
+            for (int i = 0; i < textures.Count; i++)
+            {
+                var bounds = new Rectangle(left + (i * TilePreviewWidth), area.Y, TilePreviewWidth, area.Height);
+                OutfitPreviews.Draw(b, textures[i], OutfitCards.FrameSizeOf(this.model.Npc.Data), bounds, isWalking);
+            }
+        }
+
         private static string SeasonTooltip(string season, SeasonPick pick)
         {
-            string text = pick.SavedId is null
+            string text = pick.IsRandom && pick.SavedId is not null
+                ? $"{season}: one of {pick.Outfits.Count} outfits each day." + MissingNote(pick)
+                : pick.SavedId is null
                 ? $"{season}: the game or your outfit mods decide."
                 : pick.Outfit is null
                     ? $"{season}: {pick.SavedId}\nThis outfit isn't installed now. The pick is kept."
@@ -526,22 +531,50 @@ namespace NpcOutfitSelector
                 : text;
         }
 
+        private static string MissingNote(SeasonPick pick) =>
+            pick.MissingCount == 0 ? "" : $"\n{pick.MissingCount} more in the list aren't installed now. They are kept.";
+
         private void DrawHeading(SpriteBatch b)
         {
             Rectangle heading = this.layout.Heading;
             int width = heading.Width - (this.OpenMoreConditions is null ? 0 : this.moreButton.Width + 12);
-            DrawText(b, $"{this.model.Season} outfit for {this.model.Npc.Name}", new Rectangle(heading.X, heading.Y, width, 30));
+            string outfits = this.model.IsRandom ? "outfits" : "outfit";
+            DrawText(b, $"{this.model.Season} {outfits} for {this.model.Npc.Name}", new Rectangle(heading.X, heading.Y, width, heading.Height));
+
+            this.DrawMode(
+                b, this.layout.SameButton, "Always the same", isOn: !this.model.IsRandom,
+                $"{this.model.Npc.Name} wears one outfit all {this.model.Season}.\nThe random list is kept for later.");
+            this.DrawMode(
+                b, this.layout.RandomButton, "Random each day", isOn: this.model.IsRandom,
+                this.model.CanUseRandom
+                    ? "Tick several outfits: each morning one of them is chosen,\nand never the same one two days in a row."
+                    : $"Off: {PoolStore.FileName} has a mistake. See the SMAPI log.");
 
             IReadOnlyList<string> others = this.model.OtherConditions();
             if (others.Count > 0)
             {
-                var line = new Rectangle(heading.X, heading.Y + 30, width, 30);
-                DrawText(b, "Also picked: " + string.Join("; ", others), line, 0.75f);
+                Rectangle line = this.layout.OtherPicks;
+                DrawText(b, "Also: " + string.Join("; ", others), line, 0.75f);
                 if (line.Contains(Cursor()))
                 {
                     this.tooltip = "Also picked, and used instead when it applies:\n" + string.Join("\n", others.Take(12))
                         + (others.Count > 12 ? $"\n...and {others.Count - 12} more" : "");
                 }
+            }
+        }
+
+        private void DrawMode(SpriteBatch b, Rectangle bounds, string label, bool isOn, string help)
+        {
+            bool isHovered = bounds.Contains(Cursor());
+            DrawBox(b, bounds, isOn ? SelectedTint : isHovered ? Color.White : Color.White * 0.8f);
+            DrawText(b, label, bounds, isOn ? 1f : 0.6f, isCentered: true);
+            if (isOn)
+            {
+                b.Draw(Game1.staminaRect, new Rectangle(bounds.X + 8, bounds.Bottom - 8, bounds.Width - 16, 4), Game1.textColor);
+            }
+            if (isHovered)
+            {
+                this.tooltip = help;
             }
         }
 
@@ -612,7 +645,7 @@ namespace NpcOutfitSelector
             string notice = SavedPicks.NoticeFor(this.store);
             string status = this.store.LoadError is not null ? "Can't save: config.json has a mistake"
                 : this.model.HasUnsavedChanges ? "Unsaved changes"
-                : this.saveResult ?? (notice is null ? "" : "config.json is empty");
+                : this.saveResult ?? (notice is null ? "" : this.store.EmptyFileWarning is not null ? "config.json is empty" : "Random outfits are off");
             int left = this.layout.Footer.X + this.resetButton.Width + 12;
             int right = this.layout.Footer.Right - this.saveButton.Width - this.cancelButton.Width - 24;
             var area = new Rectangle(left, this.layout.Footer.Y, right - left, WardrobeLayout.ButtonHeight);
@@ -660,13 +693,13 @@ namespace NpcOutfitSelector
         private static void DrawBox(SpriteBatch b, Rectangle bounds, Color tint) =>
             drawTextureBox(b, Game1.mouseCursors, BoxSource, bounds.X, bounds.Y, bounds.Width, bounds.Height, tint, 4f, drawShadow: false);
 
-        private static void DrawText(SpriteBatch b, string text, Rectangle area, float opacity = 1f, bool isCentered = false)
+        private static void DrawText(SpriteBatch b, string text, Rectangle area, float opacity = 1f, bool isCentered = false, Color? color = null)
         {
             string fitted = OutfitLabels.Fit(text, area.Width, value => Game1.smallFont.MeasureString(value).X);
             Vector2 size = Game1.smallFont.MeasureString(fitted);
             float x = isCentered ? area.X + ((area.Width - size.X) / 2f) : area.X;
             float y = area.Y + ((area.Height - size.Y) / 2f);
-            b.DrawString(Game1.smallFont, fitted, new Vector2((int)x, (int)y), Game1.textColor * opacity);
+            b.DrawString(Game1.smallFont, fitted, new Vector2((int)x, (int)y), (color ?? Game1.textColor) * opacity);
         }
 
         private static Rectangle Inset(Rectangle bounds)

@@ -12,7 +12,8 @@ namespace NpcOutfitSelector
         public static List<string> Apply(
             IDictionary<string, CharacterData> data,
             ModConfig config,
-            IReadOnlyDictionary<string, List<CharacterAppearanceData>> localAssetsByNpc)
+            IReadOnlyDictionary<string, List<CharacterAppearanceData>> localAssetsByNpc,
+            TodaysPicks today = null)
         {
             var notes = new List<string>();
             foreach (string npcName in config.SelectedOutfits.Keys)
@@ -25,9 +26,11 @@ namespace NpcOutfitSelector
                 charData.Appearance ??= new List<CharacterAppearanceData>();
                 var forced = new List<(string Category, CharacterAppearanceData Entry)>();
 
+                CharacterAppearanceData Find(string id) => FindOutfit(npcName, charData, id, localAssetsByNpc);
                 foreach ((string category, string outfitId) in config.GetEffectivePicks(npcName))
                 {
-                    CharacterAppearanceData outfit = FindOutfit(npcName, charData, outfitId, localAssetsByNpc);
+                    CharacterAppearanceData outfit = Find(
+                        today?.TryGetRandom(npcName, category, id => Find(id) is not null, out string random) == true ? random : outfitId);
                     if (outfit is null)
                     {
                         continue;

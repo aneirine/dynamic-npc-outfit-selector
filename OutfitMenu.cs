@@ -233,7 +233,7 @@ namespace NpcOutfitSelector
                 {
                     Label = () => $"Reset {name}",
                     IsEnabled = () => this.Draft.Current.HasAnyPick(name),
-                    OnClick = () => this.Draft.Current.ResetNpc(name),
+                    OnClick = () => this.Draft.ResetNpc(name),
                     Note = () => this.configStore.Config.HasAnyPick(name) && !this.Draft.Current.HasAnyPick(name)
                         ? "Cleared. Save to keep, Cancel to undo."
                         : null,

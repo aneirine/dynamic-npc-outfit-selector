@@ -20,7 +20,10 @@ namespace NpcOutfitSelector
 
         public static string NoticeFor(ConfigStore store) =>
             store.LoadError is null
-                ? store.EmptyFileWarning
+                ? store.EmptyFileWarning ?? (store.Pools.LoadError is null
+                    ? null
+                    : $"{PoolStore.FileName} could not be read, so random outfits are off. Your file hasn't been changed. "
+                        + "Fix the mistake in it (or move it away to start over), then reopen this menu. The SMAPI log has the details.")
                 : "config.json could not be read, so this page can't save. Your file hasn't been changed. "
                     + "Fix the mistake in it (or move it away to start over), then reopen this menu."
                     + store.RestoreHint + " The SMAPI log has the details.";

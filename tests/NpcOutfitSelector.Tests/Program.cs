@@ -55,6 +55,7 @@ namespace NpcOutfitSelector.Tests
             MenuRowTests.Run();
             OutfitCatalogTests.Run();
             WardrobeTests.Run();
+            RandomTests.Run();
             return Assert.Report();
         }
     }

@@ -198,7 +198,7 @@ namespace NpcOutfitSelector.Tests
         {
             Assert.Section("Wardrobe: what a season tile says");
             string Status(string savedId, bool installed, bool fits, params string[] narrower) =>
-                OutfitLabels.SeasonStatus(new SeasonPick(savedId, installed ? Outfit(savedId) : null, narrower), _ => fits);
+                OutfitLabels.SeasonStatus(new SeasonPick(savedId, IsRandom: false, new[] { installed ? Outfit(savedId) : null }.Where(outfit => outfit is not null).ToList(), MissingCount: 0, narrower), _ => fits);
             Assert.Equal("nothing", Status(null, false, true), "Not set");
             Assert.Equal("picked", Status("a", true, true), "Picked");
             Assert.Equal("not installed", Status("a", false, true, "indoors"), "Missing");
@@ -213,15 +213,16 @@ namespace NpcOutfitSelector.Tests
             Assert.Section("Wardrobe: what the NPC wears today and why");
             var config = new ModConfig();
             config.SetSelectedOutfitId("Haley", "Spring::Weather_Raining", "pack.HaleyB");
+            var picks = new TodaysPicks(config, new OutfitPools(), Day: null);
             NpcOutfits haley = Npcs()[1];
-            Assert.Equal("the game leaves it empty", TodayOutfit.From(null, haley, config), new TodayOutfit("Default", "The character's normal look."));
-            Assert.Equal("a pack's own entry", TodayOutfit.From("pack.HaleyA", haley, config), new TodayOutfit("A", "Chosen by the game or an outfit mod."));
+            Assert.Equal("the game leaves it empty", TodayOutfit.From(null, haley, picks), new TodayOutfit("Default", "The character's normal look."));
+            Assert.Equal("a pack's own entry", TodayOutfit.From("pack.HaleyA", haley, picks), new TodayOutfit("A", "Chosen by the game or an outfit mod."));
 
             var data = new Dictionary<string, CharacterData> { ["Haley"] = haley.Data };
             haley.Data.Appearance = haley.Outfits.Skip(1).ToList();
             ForcedEntries.Apply(data, config, new Dictionary<string, List<CharacterAppearanceData>>());
             Assert.Equal("the player's pick, by the id the game gets",
-                TodayOutfit.From(haley.Data.Appearance[0].Id, haley, config), new TodayOutfit("B", "Your pick for Spring, raining."));
+                TodayOutfit.From(haley.Data.Appearance[0].Id, haley, picks), new TodayOutfit("B", "Your pick for Spring, raining."));
         }
 
         private static void Cards()
@@ -279,7 +280,7 @@ namespace NpcOutfitSelector.Tests
             {
                 WardrobeLayout layout = WardrobeLayout.For(width, height);
                 Rectangle[] parts = layout.SeasonTiles
-                    .Concat(new[] { layout.Search, layout.NpcList, layout.NpcTrack, layout.Today, layout.Heading, layout.Cards, layout.CardTrack, layout.Footer })
+                    .Concat(new[] { layout.Search, layout.NpcList, layout.NpcTrack, layout.Today, layout.Heading, layout.SameButton, layout.RandomButton, layout.OtherPicks, layout.Cards, layout.CardTrack, layout.Footer })
                     .ToArray();
                 string size = $"{width}x{height}";
                 Assert.Equal($"{size}: on screen", new Rectangle(0, 0, width, height).Contains(layout.Window), true);

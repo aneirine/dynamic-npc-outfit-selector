@@ -5,7 +5,12 @@ using StardewValley.GameData.Characters;
 
 namespace NpcOutfitSelector
 {
-    internal sealed record SeasonPick(string SavedId, CharacterAppearanceData Outfit, IReadOnlyList<string> NarrowerPicks);
+    // Outfits: the installed ones of a random list, else the one pick.
+    internal sealed record SeasonPick(
+        string SavedId, bool IsRandom, IReadOnlyList<CharacterAppearanceData> Outfits, int MissingCount, IReadOnlyList<string> NarrowerPicks)
+    {
+        public CharacterAppearanceData Outfit => this.IsRandom ? null : this.Outfits.FirstOrDefault();
+    }
 
     internal sealed class WardrobeModel
     {
@@ -42,9 +47,16 @@ namespace NpcOutfitSelector
             }
         }
 
-        public bool HasUnsavedChanges => !PicksIn(this.draft.Current).SetEquals(PicksIn(this.store.Config));
+        public bool HasUnsavedChanges =>
+            this.draft.HasChangedPools || !PicksIn(this.draft.Current).SetEquals(PicksIn(this.store.Config));
 
-        public bool CanReset => this.draft.Current.HasAnyPick(this.Npc.Name);
+        public bool CanReset => this.draft.Current.HasAnyPick(this.Npc.Name) || this.draft.Pools.HasAny(this.Npc.Name);
+
+        public bool CanUseRandom => this.store.Pools.LoadError is null;
+
+        public bool IsRandom => this.Open.IsRandom;
+
+        private SlotDraft Open => new(this.draft, this.Npc, this.Season);
 
         public void SelectNpc(NpcOutfits npc) => this.Npc = npc;
 
@@ -52,18 +64,28 @@ namespace NpcOutfitSelector
 
         public SeasonPick PickFor(NpcOutfits npc, string season)
         {
-            string savedId = this.draft.Current.GetOverride(npc.Name, season);
+            var slot = new SlotDraft(this.draft, npc, season);
             return new SeasonPick(
-                savedId,
-                savedId is null ? null : LocalAssetScanner.FindSaved(npc.Outfits, savedId),
+                slot.SavedId,
+                slot.IsRandom,
+                slot.Outfits,
+                slot.MissingCount,
                 this.OtherKeysOf(npc).Where(key => IsBase(key, season)).Select(OutfitLabels.Narrowing).ToList());
         }
 
-        public void Pick(string outfitId) => this.draft.Current.SetSelectedOutfitId(this.Npc.Name, this.Season, outfitId);
+        public void Pick(string outfitId) => this.Open.Pick(outfitId);
 
-        public void ClearPick() => this.draft.Current.ClearOverride(this.Npc.Name, this.Season);
+        public void ClearPick() => this.Open.Clear();
 
-        public void Reset() => this.draft.Current.ResetNpc(this.Npc.Name);
+        public void SetRandom(bool isRandom)
+        {
+            if (this.CanUseRandom)
+            {
+                this.Open.SetRandom(isRandom);
+            }
+        }
+
+        public void Reset() => this.draft.ResetNpc(this.Npc.Name);
 
         public bool Save() => this.draft.Save();
 

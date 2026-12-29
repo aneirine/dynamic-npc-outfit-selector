@@ -78,6 +78,10 @@ namespace NpcOutfitSelector
         // A season tile's line: the season's own pick, then what is picked for only a part of it.
         public static string SeasonStatus(SeasonPick pick, Func<string, bool> fits)
         {
+            if (pick.IsRandom && pick.Outfits.Count > 0)
+            {
+                return $"Random from {pick.Outfits.Count}";
+            }
             string whole = pick.SavedId is null ? "Not set" : pick.Outfit is null ? "Missing" : "Picked";
             if (pick.NarrowerPicks.Count == 0 || (pick.SavedId is not null && pick.Outfit is null))
             {

@@ -48,6 +48,11 @@ namespace NpcOutfitSelector
             {
                 this.menu.Build();
             }
+            // The game dressed everyone during the night, before the day changed.
+            if (this.configStore.Pools.Current.HasRandom)
+            {
+                SavedPicks.ShowInGame(this.Helper.GameContent, this.configStore);
+            }
         }
 
         private void OnAssetRequested(object sender, AssetRequestedEventArgs e)
@@ -68,7 +73,7 @@ namespace NpcOutfitSelector
         {
             this.configStore.EnsureRead();
             var characters = asset.AsDictionary<string, CharacterData>().Data;
-            var ties = ForcedEntries.Apply(characters, this.configStore.Config, this.localAssets.OptionsFor(characters.Keys));
+            var ties = ForcedEntries.Apply(characters, this.configStore.Config, this.localAssets.OptionsFor(characters.Keys), TodaysPicks.From(this.configStore));
 
             // The game first loads this asset before Content Patcher has added any NPC.
             if (!this.otherModsHaveLoaded)

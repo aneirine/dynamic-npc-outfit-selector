@@ -5,7 +5,7 @@ namespace NpcOutfitSelector
     internal sealed record TodayOutfit(string Name, string Reason)
     {
         // The game leaves the appearance id empty when the NPC's normal textures are used.
-        public static TodayOutfit From(string appearanceId, NpcOutfits npc, ModConfig saved)
+        public static TodayOutfit From(string appearanceId, NpcOutfits npc, TodaysPicks picks)
         {
             if (string.IsNullOrEmpty(appearanceId))
             {
@@ -19,10 +19,16 @@ namespace NpcOutfitSelector
             }
 
             string category = appearanceId.Substring(forcedPrefix.Length);
-            string outfitId = saved.GetOverride(npc.Name, category);
+            bool IsAvailable(string id) => LocalAssetScanner.FindSaved(npc.Outfits, id) is not null;
+            if (!picks.TryGetRandom(npc.Name, category, IsAvailable, out string outfitId))
+            {
+                outfitId = picks.Config.GetOverride(npc.Name, category);
+            }
+            int count = picks.RandomCount(npc.Name, category, IsAvailable);
+            string condition = OutfitLabels.Condition(category);
             return new TodayOutfit(
                 outfitId is null ? "?" : OutfitLabels.Short(outfitId, npc.Name),
-                $"Your pick for {OutfitLabels.Condition(category)}.");
+                count > 1 ? $"Random from your {count} for {condition}." : $"Your pick for {condition}.");
         }
     }
 }

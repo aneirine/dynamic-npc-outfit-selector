@@ -28,9 +28,12 @@ namespace NpcOutfitSelector
             this.data = data;
             this.folder = folder;
             this.monitor = monitor;
+            this.Pools = new PoolStore(data, folder, monitor);
         }
 
         public ModConfig Config { get; private set; } = new();
+
+        public PoolStore Pools { get; }
 
         public string LoadError { get; private set; }
 
@@ -52,6 +55,7 @@ namespace NpcOutfitSelector
         public void Reload()
         {
             this.wasRead = true;
+            this.Pools.Reload();
             string path = this.PathOf(FileName);
             this.RefreshRestoreHint();
 

@@ -10,6 +10,7 @@ namespace NpcOutfitSelector
         public const int ButtonHeight = 48;
         private const int CompactBelow = 700;
         private const int ScrollBarWidth = 24;
+        private const int ModeWidth = 232;
 
         private WardrobeLayout()
         {
@@ -32,6 +33,13 @@ namespace NpcOutfitSelector
 
         public Rectangle Heading { get; private init; }
 
+        public Rectangle SameButton { get; private init; }
+
+        public Rectangle RandomButton { get; private init; }
+
+        // Beside the two buttons.
+        public Rectangle OtherPicks { get; private init; }
+
         public Rectangle Cards { get; private init; }
 
         public Rectangle CardTrack { get; private init; }
@@ -41,7 +49,7 @@ namespace NpcOutfitSelector
         public static WardrobeLayout For(int screenWidth, int screenHeight)
         {
             bool isCompact = screenHeight < CompactBelow;
-            int margin = isCompact ? 16 : 32;
+            int margin = screenHeight < 800 ? 16 : 32;
             int width = Math.Min(Math.Clamp(screenWidth * 65 / 100, 1240, 2000), screenWidth - (2 * margin));
             int height = Math.Min(Math.Clamp(screenHeight * 80 / 100, 900, 1500), screenHeight - (2 * margin));
             var window = new Rectangle((screenWidth - width) / 2, (screenHeight - height) / 2, width, height);
@@ -59,10 +67,12 @@ namespace NpcOutfitSelector
             int rightWidth = inner.Right - left;
             var today = new Rectangle(left, inner.Y, rightWidth, isCompact ? 44 : 88);
             int tileTop = today.Bottom + gap;
-            int tileHeight = isCompact ? 72 : 144;
-            var heading = new Rectangle(left, tileTop + tileHeight + gap, rightWidth, 60);
+            int tileHeight = isCompact ? 72 : 136;
+            var heading = new Rectangle(left, tileTop + tileHeight + gap, rightWidth, ButtonHeight);
+            var mode = new Rectangle(left, heading.Bottom + 4, ModeWidth, 44);
+            var random = new Rectangle(mode.Right, mode.Y, ModeWidth, mode.Height);
             var footer = new Rectangle(left, inner.Bottom - ButtonHeight, rightWidth, ButtonHeight);
-            int cardTop = heading.Bottom + gap;
+            int cardTop = mode.Bottom + 8;
             var cards = new Rectangle(left, cardTop, rightWidth - ScrollBarWidth - 4, footer.Y - gap - cardTop);
 
             return new WardrobeLayout
@@ -75,6 +85,9 @@ namespace NpcOutfitSelector
                 Today = today,
                 SeasonTiles = SplitInto(AppearanceConstants.Seasons.Length, new Rectangle(left, tileTop, rightWidth, tileHeight), gap),
                 Heading = heading,
+                SameButton = mode,
+                RandomButton = random,
+                OtherPicks = new Rectangle(random.Right + 16, mode.Y, left + rightWidth - random.Right - 16, mode.Height),
                 Cards = cards,
                 CardTrack = TrackBeside(cards),
                 Footer = footer,
